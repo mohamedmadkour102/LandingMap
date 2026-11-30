@@ -147,27 +147,3 @@ export default function ItiLogo({
     </svg>
   )
 }
-
-/** Outline-only icon used as a large brand graphic (guideline cover / social layouts). */
-export function IconOutline({ className, stroke = 'currentColor', strokeWidth = 2 }: { className?: string; stroke?: string; strokeWidth?: number }) {
-  return (
-    <svg viewBox="120 -12 682 836" className={className} aria-hidden fill="none">
-      {[ICON_ROOF, ICON_PILLAR_R, ICON_PILLAR_L].map((p) => (
-        <polygon
-          key={p.slice(0, 12)}
-          points={p}
-          stroke={stroke}
-          strokeWidth={strokeWidth}
-          vectorEffect="non-scaling-stroke"
-          strokeLinejoin="miter"
-          pathLength={1}
-        />
-      ))}
-    </svg>
-  )
-}
-
-/** The icon's three shapes (roof, right pillar, left pillar) in the official vector's coordinates */
-export const ICON_SHAPES = [ICON_ROOF, ICON_PILLAR_R, ICON_PILLAR_L] as const
-/** viewBox that frames the whole icon with a little air, so strokes are never clipped */
-export const ICON_FRAME = '120 -12 682 836'

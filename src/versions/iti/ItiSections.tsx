@@ -17,11 +17,11 @@ import { Reveal } from '../../components/Reveal'
 import { useCountUp } from '../../hooks/useCountUp'
 import { useVariant } from './variants'
 import ItiLogo from './ItiLogo'
-import AboutStructure from './AboutStructure'
 import { Picture } from './media'
 import { requestAsset } from './mapBus'
 import { EASE_IN_OUT, EASE_OUT, Magnetic, SplitReveal } from './fx'
-import { BUSINESS_GROUPS, CONTACT, CONTACT_FORM, COPY, INQUIRIES, type InquiryId, type Lang } from './content'
+import logoMarks from './logoMarks.json'
+import { BUSINESS_GROUPS, CONTACT, CONTACT_FORM, COPY, INQUIRIES, LANGS, type InquiryId, type Lang } from './content'
 
 /** Words at the end of a headline that carry the copper-champagne gradient */
 const emph = (lang: Lang, en: number, ar: number) => (lang === 'ar' ? ar : en)
@@ -283,40 +283,49 @@ const lineY: Variants = {
   },
 }
 
+/** The Group's full logo beside the headline: the official vertical lockup, flat, in its own two blues (guideline p.11) */
+function AboutLogo({ reduce, sectionRef }: { reduce: boolean; sectionRef: RefObject<HTMLElement | null> }) {
+  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ['start end', 'end start'] })
+  const drift = useTransform(scrollYProgress, [0, 0.5, 1], [18, 0, -18])
+  // below desktop the logo shares a row with the eyebrow, so it must not drift into the headline
+  const [wide] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches)
+  return (
+    <motion.div
+      className="pointer-events-none relative ms-auto -mb-5 aspect-[926/1004] h-28 sm:h-40 lg:absolute lg:end-10 lg:top-0 lg:mb-0 lg:h-[300px] xl:end-20 xl:h-[330px]"
+      style={reduce || !wide ? undefined : { y: drift }}
+      initial={reduce ? false : { opacity: 0, scale: 0.96 }}
+      whileInView={{ opacity: 1, scale: 1 }}
+      transition={{ duration: 0.9, ease: EASE_OUT }}
+      viewport={{ once: true, margin: '-12% 0px' }}
+      aria-hidden
+    >
+      <ItiLogo tone="color" layout="vertical" descriptor={false} className="h-full w-full" />
+    </motion.div>
+  )
+}
+
 export function ItiAbout({ lang }: { lang: Lang }) {
   const t = COPY.about
   const reduce = !!useReducedMotion()
   const ref = useRef<HTMLElement | null>(null)
-  // desktop only: the mark leans very slightly against the cursor
-  const mx = useMotionValue(0)
-  const my = useMotionValue(0)
-  const px = useSpring(mx, { stiffness: 50, damping: 18 })
-  const py = useSpring(my, { stiffness: 50, damping: 18 })
   const anim = reduce ? false : 'hidden'
   // the figures count up again every time the plate comes back into view, scrolling down or up
   const statsRef = useRef<HTMLDListElement | null>(null)
   const counted = useInView(statsRef, { margin: '-60px 0px' })
   const n = COPY.stats.length
+  // version 1: all five on one navy plate; version 2: each figure on its own tile of dark glass; version 3: the one plate, in glass
+  const figures = useVariant('stats')
+  const glass = figures === 2
   return (
     <section
       id="about"
       ref={ref}
       className="iti-about relative overflow-hidden py-24 sm:py-32"
-      onPointerMove={(e) => {
-        if (reduce || e.pointerType !== 'mouse' || window.innerWidth < 1024) return
-        const r = e.currentTarget.getBoundingClientRect()
-        mx.set(((e.clientX - r.left) / r.width - 0.5) * -14)
-        my.set(((e.clientY - r.top) / r.height - 0.5) * -10)
-      }}
-      onPointerLeave={() => {
-        mx.set(0)
-        my.set(0)
-      }}
     >
       <div className="relative mx-auto max-w-[1400px] px-5 sm:px-8">
-        {/* headline block; on desktop the mark lives beside it, sized to it, so it never reaches the figures */}
+        {/* headline block; on desktop the logo lives beside it, sized to it, so it never reaches the figures */}
         <div className="relative lg:min-h-[360px] xl:min-h-[400px]">
-          <AboutStructure reduce={reduce} sectionRef={ref} px={px} py={py} />
+          <AboutLogo reduce={reduce} sectionRef={ref} />
           <div className="relative lg:max-w-[66%]">
             <Reveal>
               <p className="iti-eyebrow">{t.eyebrow[lang]}</p>
@@ -332,7 +341,11 @@ export function ItiAbout({ lang }: { lang: Lang }) {
 
         {/* the Group at a glance — a deep-blue plate set into the Mist band; the figures count up every time it comes into view */}
         <motion.dl
-          className="iti-stats relative mt-16 grid grid-cols-2 overflow-hidden rounded-[26px] px-6 sm:mt-20 sm:px-10 lg:grid-cols-5 lg:px-4"
+          className={
+            glass
+              ? 'iti-stats-glass relative mt-16 grid grid-cols-2 gap-3 sm:mt-20 sm:gap-4 lg:grid-cols-5'
+              : `iti-stats ${figures === 3 ? 'is-glass' : ''} relative mt-16 grid grid-cols-2 overflow-hidden rounded-[26px] px-6 sm:mt-20 sm:px-10 lg:grid-cols-5 lg:px-4`
+          }
           variants={stripParent}
           initial={anim}
           whileInView="show"
@@ -343,17 +356,21 @@ export function ItiAbout({ lang }: { lang: Lang }) {
             <motion.div
               key={s.label.en}
               variants={stripItem}
-              className={`group relative flex flex-col py-8 sm:py-10 ${i % 2 === 0 ? 'pe-4' : 'ps-5'} lg:px-7 ${i === n - 1 ? 'col-span-2 lg:col-span-1' : ''}`}
+              className={
+                glass
+                  ? `iti-glass-tile group ${i === n - 1 ? 'col-span-2 lg:col-span-1' : ''}`
+                  : `group relative flex flex-col py-8 sm:py-10 ${i % 2 === 0 ? 'pe-4' : 'ps-5'} lg:px-7 ${i === n - 1 ? 'col-span-2 lg:col-span-1' : ''}`
+              }
             >
               {/* dividers: between columns, and between rows on phones */}
-              {i > 0 && (
+              {!glass && i > 0 && (
                 <motion.span
                   variants={lineY}
                   className={`absolute inset-y-7 start-0 w-px origin-top bg-white/14 ${i % 2 === 1 ? '' : 'hidden lg:block'}`}
                   aria-hidden
                 />
               )}
-              {i >= 2 && (
+              {!glass && i >= 2 && (
                 <motion.span variants={lineX} className="absolute inset-x-0 top-0 h-px origin-left bg-white/14 lg:hidden rtl:origin-right" aria-hidden />
               )}
               <dt className="order-last mt-3 text-[0.84rem] leading-snug font-medium text-white/65 transition-colors duration-300 group-hover:text-white">
@@ -753,17 +770,18 @@ export function ItiValues({ lang }: { lang: Lang }) {
 /* ------------------------------------------------------------------ */
 
 /** each logo's box, so differently shaped marks carry the same optical weight */
-const LOGO_BOX: Record<string, string> = {
-  amreyah: 'h-[58%] w-[46%]',
-  bmic: 'h-[40%] w-[42%]',
-  'royal-elminya': 'h-[40%] w-[64%]',
-  cleopatra: 'h-[52%] w-[50%]',
-  cyprometal: 'h-[56%] w-[40%]',
-  ventura: 'h-[38%] w-[58%]',
-  european: 'h-[58%] w-[40%]',
-  sesco: 'h-[58%] w-[38%]',
-  'royal-eu': 'h-[40%] w-[64%]',
+/** each logo's proportions (width / height of its artwork), from scripts/build-logo-marks.mjs */
+const MARKS = logoMarks as Record<string, number>
+/** the grid's name for a logo file: /iti/logos/sesco-clear.png → sesco */
+const markOf = (logo?: string) => {
+  const name = logo?.split('/').pop()?.replace(/(-clear)?\.png$/, '')
+  return name && MARKS[name] ? name : null
 }
+/** a solid plate reads heavier than lettering of the same size, so it is set a little smaller */
+const MARK_TRIM: Record<string, number> = { bmic: 0.88 }
+/** Every logo at the same optical weight: the same area, whatever its shape — a wide wordmark is set lower and longer,
+ *  a square mark taller. The result is the logo's height as a share of the cell's. */
+const markHeight = (name: string) => Math.max(27, Math.min(52, 60 / Math.sqrt(MARKS[name]))) * (MARK_TRIM[name] ?? 1)
 
 function PinIcon({ className = '' }: { className?: string }) {
   return (
@@ -780,20 +798,20 @@ export function ItiBusinesses({ lang }: { lang: Lang }) {
   const reduce = !!useReducedMotion()
   const [sector, setSector] = useState<string | null>(null)
   const [hover, setHover] = useState<string | null>(null)
+  // the company last opened keeps its own colours, so it is still marked when the visitor comes back from the map
+  const [picked, setPicked] = useState<string | null>(null)
   const cells = BUSINESS_GROUPS.flatMap((g) => g.items.map((b) => ({ b, g })))
   const hoverSector = hover ? cells.find((c) => c.b.id === hover)?.g.id : null
   return (
     <section id="businesses" className="iti-businesses relative py-24 sm:py-32">
       <div className="mx-auto max-w-[1400px] px-5 sm:px-8">
-        {/* heading: statement and context, split by a hairline */}
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_1px_minmax(0,0.9fr)] lg:items-center lg:gap-16">
-          <div>
-            <Reveal>
-              <p className="iti-eyebrow">{t.eyebrow[lang]}</p>
-            </Reveal>
-            <SplitReveal text={t.title[lang]} emphasis={emph(lang, 3, 3)} className="iti-h2 iti-biz-title mt-5" />
-          </div>
-          <span className="hidden h-24 w-px self-center bg-[var(--iti-line)] lg:block" aria-hidden />
+        {/* heading: the statement and its context side by side, split by a hairline — the context starts on the title's first line */}
+        <Reveal>
+          <p className="iti-eyebrow">{t.eyebrow[lang]}</p>
+        </Reveal>
+        <div className="mt-5 grid gap-8 lg:grid-cols-[minmax(0,1fr)_1px_minmax(0,0.9fr)] lg:items-start lg:gap-16">
+          <SplitReveal text={t.title[lang]} emphasis={emph(lang, 3, 3)} className="iti-h2 iti-biz-title" />
+          <span className="hidden w-px self-stretch bg-[var(--iti-line)] lg:block" aria-hidden />
           <Reveal delay={0.1}>
             <p className="max-w-[46ch] text-[1.05rem] leading-[1.75] text-[var(--iti-ink-soft)]">{t.body[lang]}</p>
           </Reveal>
@@ -831,6 +849,7 @@ export function ItiBusinesses({ lang }: { lang: Lang }) {
         >
           {cells.map(({ b, g }, i) => {
             const off = sector != null && sector !== g.id
+            const mark = markOf(b.logo)
             return (
               <motion.li
                 key={b.id}
@@ -839,12 +858,15 @@ export function ItiBusinesses({ lang }: { lang: Lang }) {
               >
                 <button
                   type="button"
-                  onClick={() => requestAsset(b.asset)}
+                  onClick={() => {
+                    setPicked(b.id)
+                    requestAsset(b.asset)
+                  }}
                   onPointerEnter={() => setHover(b.id)}
                   onFocus={() => setHover(b.id)}
                   onBlur={() => setHover(null)}
                   aria-label={`${b.name} — ${t.onMap[lang]}`}
-                  className={`iti-biz-cell group ${off ? 'is-off' : ''}`}
+                  className={`iti-biz-cell group ${off ? 'is-off' : ''} ${picked === b.id ? 'is-picked' : ''}`}
                 >
                   <span className="iti-biz-plate" aria-hidden />
                   <span className="iti-biz-meta" aria-hidden>
@@ -855,13 +877,20 @@ export function ItiBusinesses({ lang }: { lang: Lang }) {
                     </span>
                   </span>
                   <span className="iti-biz-logo">
-                    <span className={`relative block ${LOGO_BOX[b.id] ?? 'h-[52%] w-[50%]'}`}>
-                      {b.logo ? (
-                        <img src={b.logo} alt="" className="absolute inset-0 h-full w-full object-contain" loading="lazy" draggable={false} />
-                      ) : (
-                        <span className="absolute inset-0 grid place-items-center font-[family-name:var(--iti-head)] font-extrabold text-[var(--iti-navy)]">{b.monogram}</span>
-                      )}
-                    </span>
+                    {mark ? (
+                      // one dark grey for every logo; its own colours come back for the one in hand
+                      <span className="iti-biz-mark" style={{ height: `${markHeight(mark)}%`, aspectRatio: String(MARKS[mark]) }}>
+                        <span
+                          className="iti-biz-mono"
+                          style={{ WebkitMaskImage: `url(/iti/logos/grid/${mark}-mono.png)`, maskImage: `url(/iti/logos/grid/${mark}-mono.png)` }}
+                        />
+                        <img src={`/iti/logos/grid/${mark}.png`} alt="" className="iti-biz-colour" loading="lazy" draggable={false} />
+                      </span>
+                    ) : (
+                      <span className="relative block h-[52%] w-[50%]">
+                        <span className="absolute inset-0 grid place-items-center font-[family-name:var(--iti-head)] font-extrabold text-[var(--iti-ink-soft)]">{b.monogram}</span>
+                      </span>
+                    )}
                     {b.id === 'royal-eu' && <span className="iti-biz-tag">EU</span>}
                   </span>
                   <span className="iti-biz-rule" aria-hidden />
@@ -886,14 +915,14 @@ export function ItiBusinesses({ lang }: { lang: Lang }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Contact — the direct lines beside one white form card. The form     */
+/* Contact — one call to action; the form opens in a modal. The form   */
 /* prepares a structured email (the site has no backend), and says so: */
 /* it never claims to have delivered anything itself.                  */
 /* ------------------------------------------------------------------ */
 
 function useBarcelonaTime(lang: Lang) {
   const fmt = () =>
-    new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG' : 'en-GB', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit' }).format(new Date())
+    new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG' : lang === 'es' ? 'es-ES' : 'en-GB', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit' }).format(new Date())
   const [time, setTime] = useState(fmt)
   useEffect(() => {
     const id = window.setInterval(() => setTime(fmt()), 20_000)
@@ -909,8 +938,8 @@ const REGION_CODES =
 
 function useCountries(lang: Lang) {
   const [list] = useState(() => {
-    const out: Record<Lang, { code: string; name: string }[]> = { en: [], ar: [] }
-    for (const l of ['en', 'ar'] as const) {
+    const out: Record<Lang, { code: string; name: string }[]> = { en: [], ar: [], es: [] }
+    for (const l of LANGS) {
       let names: Intl.DisplayNames | null = null
       try {
         names = new Intl.DisplayNames([l], { type: 'region' })
@@ -1486,43 +1515,6 @@ function useInquiry() {
   return { open, preset, openForm, close: () => setOpen(false) }
 }
 
-/** Version 1 — what stands in the section instead of the form: the four routes in; each opens the form set to it */
-function InquiryLaunch({ lang, onOpen }: { lang: Lang; onOpen: (id: InquiryId | null) => void }) {
-  const f = CONTACT_FORM
-  const rtl = lang === 'ar'
-  return (
-    <div className="iti-launch relative overflow-hidden rounded-[26px] p-7 text-white sm:p-10">
-      <p className="iti-eyebrow iti-eyebrow-light">{f.launchEyebrow[lang]}</p>
-      <h3 className="mt-4 max-w-[22ch] font-[family-name:var(--iti-head)] text-[length:var(--iti-fs-h3)] leading-tight font-extrabold">{f.launchTitle[lang]}</h3>
-      <ul className="mt-8">
-        {INQUIRIES.map((q) => (
-          <li key={q.id} className="border-t border-white/12 last:border-b">
-            <button type="button" onClick={() => onOpen(q.id)} className="iti-route group" aria-haspopup="dialog">
-              <LineIcon className="h-8 w-8 shrink-0 text-[var(--iti-champagne)]">{INQUIRY_ICONS[q.id]}</LineIcon>
-              <span className="min-w-0 flex-1 text-start">
-                <span className="block font-[family-name:var(--iti-head)] text-[1.02rem] leading-snug font-bold">{q.title[lang]}</span>
-                <span className="mt-1 block text-[0.86rem] leading-snug text-white/60">{q.blurb[lang]}</span>
-              </span>
-              <span className="iti-route-arrow" aria-hidden>
-                <Arrow rtl={rtl} />
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
-        <Magnetic strength={0.18}>
-          <button type="button" onClick={() => onOpen(null)} className="iti-btn iti-btn-copper group shrink-0" aria-haspopup="dialog">
-            {f.launchCta[lang]}
-            <Arrow rtl={rtl} />
-          </button>
-        </Magnetic>
-        <p className="max-w-[44ch] text-[0.78rem] leading-relaxed text-white/55">{f.launchNote[lang]}</p>
-      </div>
-    </div>
-  )
-}
-
 /** Email, head office and website — stacked beside the copy, or in a row of three under it; on Mist or on navy */
 function DirectLines({ lang, layout = 'stack', tone = 'light' }: { lang: Lang; layout?: 'stack' | 'row'; tone?: 'light' | 'dark' }) {
   const t = COPY.contact
@@ -1618,398 +1610,42 @@ function DirectLines({ lang, layout = 'stack', tone = 'light' }: { lang: Lang; l
   )
 }
 
-/** the same soft paper sheets as the values section, so the page closes in its own material */
-function ContactSheets() {
-  return (
-    <svg className="pointer-events-none absolute inset-0 -z-10 h-full w-full rtl:-scale-x-100" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden>
-      <defs>
-        <linearGradient id="ct-sheet" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#ffffff" stopOpacity="0.7" />
-          <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <path d="M1180 0C1300 60 1450 90 1600 88V0Z" fill="url(#ct-sheet)" />
-      <path d="M0 640C220 700 380 800 470 900H0Z" fill="url(#ct-sheet)" />
-      <path d="M0 700C200 760 340 840 410 900" fill="none" stroke="#fff" strokeOpacity="0.9" />
-    </svg>
-  )
-}
-
-function ContactIntro({ lang, center = false, dark = false }: { lang: Lang; center?: boolean; dark?: boolean }) {
-  const t = COPY.contact
-  return (
-    <>
-      <Reveal>
-        <p className={`iti-eyebrow ${dark ? 'iti-eyebrow-light' : ''} ${center ? 'justify-center' : ''}`}>{t.eyebrow[lang]}</p>
-      </Reveal>
-      <SplitReveal text={t.title[lang]} emphasis={emph(lang, 1, 1)} className={`iti-h2 iti-contact-title mt-6 ${center ? 'text-center' : ''}`} />
-      <Reveal delay={0.1}>
-        <p className={`mt-7 max-w-[44ch] text-[1.05rem] leading-[1.75] ${dark ? 'text-white/70' : 'text-[var(--iti-ink-soft)]'} ${center ? 'mx-auto text-center' : ''}`}>{t.body[lang]}</p>
-      </Reveal>
-    </>
-  )
-}
-
-/* ---------- Version 1 — copy and direct lines; the four routes on a navy card; the form in a drawer ---------- */
-function ContactRoutes({ lang }: { lang: Lang }) {
-  const q = useInquiry()
-  return (
-    <section id="contact" className="iti-contact relative isolate overflow-hidden py-24 sm:py-32">
-      <ContactSheets />
-      <div className="mx-auto grid max-w-[1400px] gap-14 px-5 sm:px-8 lg:grid-cols-12 lg:gap-12">
-        <div className="lg:col-span-5 xl:col-span-4">
-          <ContactIntro lang={lang} />
-          <Reveal delay={0.15}>
-            <div className="mt-10">
-              <DirectLines lang={lang} />
-            </div>
-          </Reveal>
-        </div>
-        <Reveal delay={0.1} className="lg:col-span-7 xl:col-span-8 xl:ps-10">
-          <InquiryLaunch lang={lang} onOpen={q.openForm} />
-        </Reveal>
-      </div>
-      <InquiryDrawer lang={lang} open={q.open} preset={q.preset} onClose={q.close} />
-    </section>
-  )
-}
-
-/* ---------- Version 2 — one centred statement, one button; topics as small shortcuts; the form in a drawer ---------- */
-function ContactStatement({ lang }: { lang: Lang }) {
-  const f = CONTACT_FORM
-  const rtl = lang === 'ar'
-  const q = useInquiry()
-  return (
-    <section id="contact" className="iti-contact relative isolate overflow-hidden py-24 sm:py-32">
-      <ContactSheets />
-      <div className="mx-auto max-w-[1100px] px-5 text-center sm:px-8">
-        <ContactIntro lang={lang} center />
-        <Reveal delay={0.15}>
-          <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
-            <Magnetic>
-              <button type="button" onClick={() => q.openForm(null)} className="iti-btn iti-btn-navy group" aria-haspopup="dialog">
-                {f.launchCta[lang]}
-                <Arrow rtl={rtl} />
-              </button>
-            </Magnetic>
-            <a href={`mailto:${CONTACT.email}`} className="iti-btn iti-btn-outline">
-              {f.emailDirect[lang]}
-            </a>
-          </div>
-          <p className="mx-auto mt-5 max-w-[52ch] text-[0.8rem] leading-relaxed text-[var(--iti-ink-soft)]">{f.launchNote[lang]}</p>
-          <div className="mt-10">
-            <p className="text-[0.7rem] font-bold tracking-[0.2em] text-[var(--iti-navy)] uppercase rtl:text-[0.8rem] rtl:tracking-normal">{f.routesLead[lang]}</p>
-            <div className="mt-4 flex flex-wrap justify-center gap-2.5">
-              {INQUIRIES.map((it) => (
-                <button key={it.id} type="button" onClick={() => q.openForm(it.id)} className="iti-topic" aria-haspopup="dialog">
-                  <LineIcon className="h-5 w-5 shrink-0 text-[var(--iti-copper)]">{INQUIRY_ICONS[it.id]}</LineIcon>
-                  {it.title[lang]}
-                </button>
-              ))}
-            </div>
-          </div>
-        </Reveal>
-      </div>
-      <Reveal delay={0.2} className="mx-auto mt-20 max-w-[1400px] px-5 text-start sm:px-8">
-        <DirectLines lang={lang} layout="row" />
-      </Reveal>
-      <InquiryDrawer lang={lang} open={q.open} preset={q.preset} onClose={q.close} />
-    </section>
-  )
-}
-
-/* ---------- Version 3 — the form folds out in place, inside the card, when asked for ---------- */
-function ContactInline({ lang }: { lang: Lang }) {
-  const f = CONTACT_FORM
-  const rtl = lang === 'ar'
-  const reduce = !!useReducedMotion()
-  const [open, setOpen] = useState(false)
-  const [preset, setPreset] = useState<{ id: InquiryId | null; n: number }>({ id: null, n: 0 })
-  const card = useRef<HTMLDivElement | null>(null)
-  const opener = useRef<HTMLButtonElement | null>(null)
-
-  const unfold = (id: InquiryId | null) => {
-    setPreset((p) => ({ id, n: p.n + 1 }))
-    setOpen(true)
-  }
-  // once the form has folded out: bring the card up and land on the first thing to answer
-  const landed = () => {
-    if (!open) return
-    card.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
-    const target = preset.id ? card.current?.querySelector<HTMLElement>('#cf-name') : card.current?.querySelector<HTMLElement>('input[name="topic"]')
-    target?.focus({ preventScroll: true })
-  }
-  const fold = () => {
-    setOpen(false)
-    window.setTimeout(() => opener.current?.focus(), 50)
-  }
-
-  return (
-    <section id="contact" className="iti-contact relative isolate overflow-hidden py-24 sm:py-32">
-      <ContactSheets />
-      <div className="mx-auto grid max-w-[1400px] gap-14 px-5 sm:px-8 lg:grid-cols-12 lg:gap-12">
-        <div className="lg:col-span-5 xl:col-span-4">
-          <ContactIntro lang={lang} />
-          <Reveal delay={0.15}>
-            <div className="mt-10">
-              <DirectLines lang={lang} />
-            </div>
-          </Reveal>
-        </div>
-        <Reveal delay={0.1} className="lg:col-span-7 xl:col-span-8 xl:ps-10">
-          <div ref={card} className="iti-form-card scroll-mt-28">
-            <div className="flex items-start justify-between gap-6">
-              <div>
-                <p className="iti-eyebrow">{f.launchEyebrow[lang]}</p>
-                <h3 className="mt-4 max-w-[24ch] font-[family-name:var(--iti-head)] text-[length:var(--iti-fs-h3)] leading-tight font-extrabold text-[var(--iti-navy)]">
-                  {open ? f.drawerTitle[lang] : f.launchTitle[lang]}
-                </h3>
-              </div>
-              {open && <CloseButton label={f.closeForm[lang]} onClick={fold} />}
-            </div>
-
-            <AnimatePresence initial={false} mode="wait">
-              {open ? (
-                <motion.div
-                  key="form"
-                  id="cf-inline"
-                  className="overflow-hidden"
-                  initial={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
-                  animate={reduce ? { opacity: 1 } : { height: 'auto', opacity: 1 }}
-                  exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
-                  transition={{ duration: reduce ? 0.15 : 0.5, ease: EASE_OUT }}
-                  onAnimationComplete={landed}
-                >
-                  <div className="mt-8 border-t border-[var(--iti-line)] pt-8">
-                    <InquiryForm lang={lang} preset={preset} />
-                  </div>
-                </motion.div>
-              ) : (
-                <motion.div
-                  key="closed"
-                  initial={reduce ? false : { opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.2 }}
-                >
-                  <div className="mt-7 grid gap-3 sm:grid-cols-2">
-                    {INQUIRIES.map((it) => (
-                      <button key={it.id} type="button" onClick={() => unfold(it.id)} className="iti-route-tile group" aria-expanded={false} aria-controls="cf-inline">
-                        <LineIcon className="h-7 w-7 shrink-0 text-[var(--iti-copper)]">{INQUIRY_ICONS[it.id]}</LineIcon>
-                        <span className="min-w-0 flex-1 text-start">
-                          <span className="block font-[family-name:var(--iti-head)] text-[0.98rem] leading-snug font-bold text-[var(--iti-navy)]">{it.title[lang]}</span>
-                          <span className="mt-1 block text-[0.82rem] leading-snug text-[var(--iti-ink-soft)]">{it.blurb[lang]}</span>
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                  <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
-                    <button
-                      ref={opener}
-                      type="button"
-                      onClick={() => unfold(null)}
-                      className="iti-btn iti-btn-navy group shrink-0 self-start"
-                      aria-expanded={false}
-                      aria-controls="cf-inline"
-                    >
-                      {f.launchCta[lang]}
-                      <Arrow rtl={rtl} />
-                    </button>
-                    <p className="max-w-[44ch] text-[0.78rem] leading-relaxed text-[var(--iti-ink-soft)]">{f.launchNote[lang]}</p>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        </Reveal>
-      </div>
-    </section>
-  )
-}
-
-/* ---------- Version 4 — a navy band that carries on from the map; routes as tiles; the form in a centred modal ---------- */
-function ContactNight({ lang }: { lang: Lang }) {
-  const f = CONTACT_FORM
-  const rtl = lang === 'ar'
-  const q = useInquiry()
-  return (
-    <section id="contact" className="iti-contact-night relative isolate overflow-hidden py-24 text-white sm:py-32">
-      <div className="mx-auto max-w-[1400px] px-5 sm:px-8">
-        <div className="grid gap-14 lg:grid-cols-12 lg:gap-12">
-          <div className="lg:col-span-5">
-            <ContactIntro lang={lang} dark />
-            <Reveal delay={0.15}>
-              <div className="mt-10 flex flex-wrap items-center gap-4">
-                <Magnetic>
-                  <button type="button" onClick={() => q.openForm(null)} className="iti-btn iti-btn-copper group" aria-haspopup="dialog">
-                    {f.launchCta[lang]}
-                    <Arrow rtl={rtl} />
-                  </button>
-                </Magnetic>
-                <a href={`mailto:${CONTACT.email}`} className="iti-btn iti-btn-ghost">
-                  {f.emailDirect[lang]}
-                </a>
-              </div>
-              <p className="mt-5 max-w-[44ch] text-[0.78rem] leading-relaxed text-white/55">{f.launchNote[lang]}</p>
-            </Reveal>
-          </div>
-          <Reveal delay={0.1} className="lg:col-span-7 xl:ps-10">
-            <p className="iti-eyebrow iti-eyebrow-light">{f.launchTitle[lang]}</p>
-            <div className="mt-6 grid gap-3 sm:grid-cols-2">
-              {INQUIRIES.map((it) => (
-                <button key={it.id} type="button" onClick={() => q.openForm(it.id)} className="iti-night-tile group" aria-haspopup="dialog">
-                  <span className="flex items-start justify-between gap-4">
-                    <LineIcon className="h-9 w-9 shrink-0 text-[var(--iti-champagne)]">{INQUIRY_ICONS[it.id]}</LineIcon>
-                    <span className="iti-route-arrow" aria-hidden>
-                      <Arrow rtl={rtl} />
-                    </span>
-                  </span>
-                  <span className="mt-8 block text-start font-[family-name:var(--iti-head)] text-[1.08rem] leading-snug font-bold">{it.title[lang]}</span>
-                  <span className="mt-1.5 block text-start text-[0.86rem] leading-snug text-white/60">{it.blurb[lang]}</span>
-                </button>
-              ))}
-            </div>
-          </Reveal>
-        </div>
-        <Reveal delay={0.2} className="mt-20">
-          <DirectLines lang={lang} layout="row" tone="dark" />
-        </Reveal>
-      </div>
-      <InquiryDrawer lang={lang} open={q.open} preset={q.preset} onClose={q.close} mode="modal" />
-    </section>
-  )
-}
-
-/* ------------------------------------------------------------------ */
-/* Contact, second round — versions 5 to 8. The client's brief: the    */
-/* form is not the subject of the section. One clear call to action;   */
-/* the form opens in a modal only when it is asked for. Four layouts,  */
-/* four buttons, four ways for the modal to arrive.                    */
-/* ------------------------------------------------------------------ */
-
-/** the middle of whatever was pressed, in viewport pixels — where the iris opens from */
-const centreOf = (el: Element): Origin => {
-  const r = el.getBoundingClientRect()
-  return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
-}
-
-/** the quiet alternative under the button: write to us directly */
-function MailLine({ lang, dark = false, className = '' }: { lang: Lang; dark?: boolean; className?: string }) {
-  return (
-    <p className={`iti-cta-mail ${dark ? 'is-dark' : ''} ${className}`}>
-      <span>{CONTACT_FORM.emailDirect[lang]}</span>
-      <a href={`mailto:${CONTACT.email}`} className="iti-link-underline" dir="ltr">
-        {CONTACT.email}
-      </a>
-    </p>
-  )
-}
-
-/* ---------- Version 5 — Invitation: open Mist, the statement, one pill. The modal rises into the middle ---------- */
-function ContactInvitation({ lang }: { lang: Lang }) {
-  const f = CONTACT_FORM
-  const rtl = lang === 'ar'
-  const q = useInquiry()
-  return (
-    <section id="contact" className="iti-contact relative isolate overflow-hidden py-28 sm:py-40">
-      <ContactSheets />
-      <div className="mx-auto max-w-[900px] px-5 text-center sm:px-8">
-        <ContactIntro lang={lang} center />
-        <Reveal delay={0.18}>
-          <div className="mt-12 flex justify-center">
-            <span className="iti-cta-halo">
-              <Magnetic strength={0.2}>
-                <button type="button" onClick={() => q.openForm(null)} className="iti-cta-pill" aria-haspopup="dialog">
-                  <span>{f.launchCta[lang]}</span>
-                  <span className="iti-cta-pill-dot" aria-hidden>
-                    <Arrow rtl={rtl} />
-                  </span>
-                </button>
-              </Magnetic>
-            </span>
-          </div>
-          <MailLine lang={lang} className="mt-10 justify-center" />
-        </Reveal>
-      </div>
-      <InquiryDrawer lang={lang} open={q.open} preset={q.preset} onClose={q.close} mode="modal" />
-    </section>
-  )
-}
-
-/* ---------- Version 6 — Orbit: the night carried on from the map; a round button with a light circling it. The modal opens out of the button ---------- */
-function ContactOrbit({ lang }: { lang: Lang }) {
-  const f = CONTACT_FORM
-  const rtl = lang === 'ar'
-  const q = useInquiry()
-  const [origin, setOrigin] = useState<Origin | null>(null)
-  return (
-    <section id="contact" className="iti-contact-night relative isolate overflow-hidden py-28 text-white sm:py-40">
-      <div className="mx-auto grid max-w-[1400px] items-center gap-x-12 gap-y-24 px-5 sm:px-8 lg:grid-cols-12">
-        <div className="lg:col-span-7">
-          <ContactIntro lang={lang} dark />
-          <Reveal delay={0.2}>
-            <MailLine lang={lang} dark className="mt-10" />
-          </Reveal>
-        </div>
-        <Reveal delay={0.15} className="flex justify-center pb-10 lg:col-span-5 lg:justify-end lg:pe-20 lg:pb-0">
-          <Magnetic strength={0.16}>
-            <button
-              type="button"
-              className="iti-cta-orb"
-              aria-haspopup="dialog"
-              onClick={(e) => {
-                setOrigin(centreOf(e.currentTarget))
-                q.openForm(null)
-              }}
-            >
-              <span className="iti-cta-orbit" aria-hidden />
-              <span className="iti-cta-orbit iti-cta-orbit-far" aria-hidden />
-              <span className="max-w-[9ch]">{f.launchCta[lang]}</span>
-              <span className="iti-cta-orb-arrow" aria-hidden>
-                <Arrow rtl={rtl} />
-              </span>
-            </button>
-          </Magnetic>
-        </Reveal>
-      </div>
-      <InquiryDrawer lang={lang} open={q.open} preset={q.preset} onClose={q.close} mode="modal" enter="iris" origin={origin} />
-    </section>
-  )
-}
-
-/* ---------- Version 7 — Headline: white paper; the sentence is the button. The modal rises as a sheet from the foot of the screen ---------- */
+/* ---------- Headline (version 7 of the review, the one kept): Mist Grey; the sentence and its button are the way in. The modal rises as a sheet from the foot of the screen ---------- */
 function ContactHeadline({ lang }: { lang: Lang }) {
   const f = CONTACT_FORM
   const t = COPY.contact
   const rtl = lang === 'ar'
   const q = useInquiry()
+  // the sentence and the button are one call to action: pointing at either lights both
+  const [hot, setHot] = useState(false)
+  const heat = { onPointerEnter: () => setHot(true), onPointerLeave: () => setHot(false) }
+  const open = () => q.openForm(null)
   return (
     <section id="contact" className="iti-cta-line relative overflow-hidden py-24 sm:py-32">
       <div className="mx-auto max-w-[1400px] px-5 sm:px-8">
-        <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-5">
-          <Reveal>
-            <p className="iti-eyebrow">{t.eyebrow[lang]}</p>
-          </Reveal>
-          <Reveal delay={0.08}>
-            <p className="max-w-[46ch] text-[1rem] leading-[1.7] text-[var(--iti-ink-soft)]">{t.body[lang]}</p>
-          </Reveal>
-        </div>
-        <Reveal delay={0.12}>
-          <button type="button" className="iti-cta-headline mt-8 sm:mt-10" onClick={() => q.openForm(null)} aria-haspopup="dialog">
-            <span className="iti-cta-headline-text">
+        <Reveal>
+          <p className="iti-eyebrow">{t.eyebrow[lang]}</p>
+        </Reveal>
+        <Reveal delay={0.08}>
+          {/* the title, and beside it — starting on the title's first line — the context with the button under it */}
+          <div className={`iti-cta-headline mt-5 ${hot ? 'is-hot' : ''}`}>
+            <h2 className="iti-cta-headline-text" onClick={open} {...heat}>
               {t.title[lang].split('\n').map((line) => (
                 <span key={line} className="block">
                   {line}
                 </span>
               ))}
-            </span>
-            <span className="iti-cta-go">
-              <span>{f.launchCta[lang]}</span>
-              <span className="iti-cta-go-chip" aria-hidden>
-                <Arrow rtl={rtl} />
-              </span>
-            </span>
-          </button>
+            </h2>
+            <div className="iti-cta-side">
+              <p className="max-w-[46ch] text-[1rem] leading-[1.7] text-[var(--iti-ink-soft)]">{t.body[lang]}</p>
+              <button type="button" className="iti-cta-go" onClick={open} aria-haspopup="dialog" onFocus={() => setHot(true)} onBlur={() => setHot(false)} {...heat}>
+                <span>{f.launchCta[lang]}</span>
+                <span className="iti-cta-go-chip" aria-hidden>
+                  <Arrow rtl={rtl} />
+                </span>
+              </button>
+            </div>
+          </div>
         </Reveal>
         <Reveal delay={0.2}>
           <DirectLines lang={lang} layout="row" />
@@ -2020,50 +1656,9 @@ function ContactHeadline({ lang }: { lang: Lang }) {
   )
 }
 
-/* ---------- Version 8 — Plate: the Group's navy plate on Mist, and one copper tile to press. The modal opens like a curtain ---------- */
-function ContactPlate({ lang }: { lang: Lang }) {
-  const f = CONTACT_FORM
-  const rtl = lang === 'ar'
-  const q = useInquiry()
-  return (
-    <section id="contact" className="iti-contact relative isolate overflow-hidden py-24 sm:py-32">
-      <ContactSheets />
-      <div className="mx-auto max-w-[1400px] px-5 sm:px-8">
-        <Reveal>
-          <div className="iti-cta-plate iti-on-night">
-            <div>
-              <ContactIntro lang={lang} dark />
-              <MailLine lang={lang} dark className="mt-10" />
-            </div>
-            <button type="button" className="iti-cta-tile" onClick={() => q.openForm(null)} aria-haspopup="dialog">
-              <span className="flex items-start justify-between gap-4">
-                <span className="iti-cta-tile-kicker">{f.launchEyebrow[lang]}</span>
-                <span className="iti-cta-tile-arrow" aria-hidden>
-                  <Arrow rtl={rtl} />
-                </span>
-              </span>
-              <span className="iti-cta-tile-label">{f.launchCta[lang]}</span>
-            </button>
-          </div>
-        </Reveal>
-      </div>
-      <InquiryDrawer lang={lang} open={q.open} preset={q.preset} onClose={q.close} mode="modal" enter="curtain" />
-    </section>
-  )
-}
-
-/** Contact — the version comes from the address (?contact=1…8); 1 is the current design.
- *  5–8 follow the client's brief: one call to action, the form in a modal */
+/** Contact — one call to action, the form in a modal. This was version 7 of eight; the others are retired */
 export function ItiContact({ lang }: { lang: Lang }) {
-  const v = useVariant('contact')
-  if (v === 2) return <ContactStatement lang={lang} />
-  if (v === 3) return <ContactInline lang={lang} />
-  if (v === 4) return <ContactNight lang={lang} />
-  if (v === 5) return <ContactInvitation lang={lang} />
-  if (v === 6) return <ContactOrbit lang={lang} />
-  if (v === 7) return <ContactHeadline lang={lang} />
-  if (v === 8) return <ContactPlate lang={lang} />
-  return <ContactRoutes lang={lang} />
+  return <ContactHeadline lang={lang} />
 }
 
 export function ItiFooter({ lang }: { lang: Lang }) {
@@ -2077,7 +1672,7 @@ export function ItiFooter({ lang }: { lang: Lang }) {
           <p className="mt-5 text-[0.72rem] font-semibold tracking-[0.22em] uppercase text-white/50">{t.tagline[lang]}</p>
         </div>
         <ul className="flex flex-wrap gap-x-7 gap-y-3 text-sm text-white/65">
-          {(['about', 'vision', 'values', 'businesses', 'footprint', 'contact'] as const).map((k) => (
+          {(['about', 'businesses', 'footprint', 'contact'] as const).map((k) => (
             <li key={k}>
               <a href={`#${k}`} className="iti-link-underline hover:text-white">
                 {nav[k][lang]}

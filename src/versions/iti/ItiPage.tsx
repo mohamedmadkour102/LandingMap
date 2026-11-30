@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Navigate, useParams } from 'react-router-dom'
 import ItiNav from './ItiNav'
 import { ItiAbout, ItiBusinesses, ItiContact, ItiFooter, ItiHero, ItiValues, ItiVision } from './ItiSections'
-import { COPY, type Lang } from './content'
+import { COPY, LANGS, type Lang } from './content'
 import { VersionSwitcher } from './variants'
 
 /** The globe (d3 + geo data) ships in its own chunk, fetched while the visitor reads the upper sections */
@@ -57,7 +57,7 @@ function DeferredFootprint({ lang }: { lang: Lang }) {
 
 export default function ItiPage() {
   const { lang: param } = useParams()
-  const lang: Lang | null = param === 'en' || param === 'ar' ? param : null
+  const lang: Lang | null = LANGS.find((l) => l === param) ?? null
 
   useEffect(() => {
     if (!lang) return

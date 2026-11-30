@@ -215,13 +215,13 @@ const CITY_LABEL_POS: Record<string, { dx: number; dy: number; anchor: 'start' |
 }
 
 const CONTEXT_LABELS: { market: MarketId; at: LatLng; name: Record<Lang, string> }[] = [
-  { market: 'egypt', at: [32.55, 28.6], name: { en: 'Mediterranean Sea', ar: 'البحر المتوسط' } },
-  { market: 'egypt', at: [24.6, 35.9], name: { en: 'Red Sea', ar: 'البحر الأحمر' } },
-  { market: 'usa', at: [25.6, -90.5], name: { en: 'Gulf of Mexico', ar: 'خليج المكسيك' } },
-  { market: 'usa', at: [31.5, -72.5], name: { en: 'Atlantic Ocean', ar: 'المحيط الأطلسي' } },
-  { market: 'europe', at: [55.6, 3.6], name: { en: 'North Sea', ar: 'بحر الشمال' } },
-  { market: 'europe', at: [55.9, 15.6], name: { en: 'Baltic Sea', ar: 'بحر البلطيق' } },
-  { market: 'europe', at: [43.1, 15.4], name: { en: 'Adriatic Sea', ar: 'البحر الأدرياتيكي' } },
+  { market: 'egypt', at: [32.55, 28.6], name: { en: 'Mediterranean Sea', ar: 'البحر المتوسط', es: 'Mar Mediterráneo' } },
+  { market: 'egypt', at: [24.6, 35.9], name: { en: 'Red Sea', ar: 'البحر الأحمر', es: 'Mar Rojo' } },
+  { market: 'usa', at: [25.6, -90.5], name: { en: 'Gulf of Mexico', ar: 'خليج المكسيك', es: 'Golfo de México' } },
+  { market: 'usa', at: [31.5, -72.5], name: { en: 'Atlantic Ocean', ar: 'المحيط الأطلسي', es: 'Océano Atlántico' } },
+  { market: 'europe', at: [55.6, 3.6], name: { en: 'North Sea', ar: 'بحر الشمال', es: 'Mar del Norte' } },
+  { market: 'europe', at: [55.9, 15.6], name: { en: 'Baltic Sea', ar: 'بحر البلطيق', es: 'Mar Báltico' } },
+  { market: 'europe', at: [43.1, 15.4], name: { en: 'Adriatic Sea', ar: 'البحر الأدرياتيكي', es: 'Mar Adriático' } },
 ]
 
 function formatCoord(lat: number, lng: number) {

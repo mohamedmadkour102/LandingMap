@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "assets:logos": "python -I scripts/render-vector-logos.py",
     "assets": "node scripts/build-assets.mjs",
+    "assets:marks": "node scripts/build-logo-marks.mjs",
     "assets:globe": "node scripts/build-globe-data.mjs",
     "assets:earth": "node scripts/build-earth.mjs"
   },

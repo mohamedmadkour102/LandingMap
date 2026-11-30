@@ -5,26 +5,37 @@ import { useSearchParams } from 'react-router-dom'
 /* Section versions for review. The page stays one page; a section     */
 /* can be swapped through the address:                                 */
 /*   /en?purpose=12&contact=6                                          */
-/* No parameter = version 1, the current design. Add ?review to show   */
-/* the switcher, so a link can be shared with the right versions set.  */
+/* No parameter = the group's `default`: the version the client chose  */
+/* (1 where nothing is chosen yet). Add ?review to show the switcher,  */
+/* so a link can be shared with the right versions set.                */
 /*                                                                     */
 /* Version numbers are stable. When a version is dropped its number is */
 /* retired, never reused — "version 5" means the same design in every  */
-/* round of feedback. Retired so far: Vision & Mission 3, 6, 7, 8, 9.  */
+/* round of feedback. Retired so far:                                  */
+/*   Vision & Mission 1–12 (3, 6, 7, 8, 9 earlier; the rest on         */
+/*   2026-11-30, when the client settled on 14).                       */
+/*   Contact 1–6 and 8 (2026-11-30): Contact is version 7, and with    */
+/*   one version left it no longer has a row in the switcher.          */
 /* ------------------------------------------------------------------ */
 
 export const VARIANTS = {
+  /** About: what the Group's figures stand on. Glass was asked for on 2026-11-30; the navy plate is kept for the final decision */
+  stats: {
+    title: 'Figures',
+    anchor: 'about',
+    default: 2,
+    options: [
+      { id: 1, label: 'Navy plate' },
+      { id: 2, label: 'Glass tiles' },
+      { id: 3, label: 'Glass plate' },
+    ],
+  },
   purpose: {
     title: 'Vision & Mission',
     anchor: 'vision',
+    // chosen by the client in the 2026-11-30 review
+    default: 14,
     options: [
-      { id: 1, label: 'Ground to horizon' },
-      { id: 2, label: 'Manifesto' },
-      { id: 4, label: 'The ITI arrow' },
-      { id: 5, label: 'Corporate' },
-      { id: 10, label: 'Compass' },
-      { id: 11, label: 'Duet' },
-      { id: 12, label: 'Editorial' },
       { id: 13, label: 'Light' },
       { id: 14, label: 'Plant & port' },
       { id: 15, label: 'From Production to Global Reach' },
@@ -32,53 +43,27 @@ export const VARIANTS = {
       { id: 17, label: 'One Continuous Industrial Story' },
     ],
   },
-  /** Vision & Mission version 2 only: the ground the statements stand on */
-  ground: {
-    title: 'V&M 2 ground',
-    anchor: 'vision',
-    onlyWith: { key: 'purpose', id: 2 },
-    options: [
-      { id: 1, label: 'Mist Grey' },
-      { id: 2, label: 'Night' },
-    ],
-  },
-  /** Vision & Mission version 2 only: which pair of plants stands beside the statements. The pairs differ by ground (see MANIFESTO_SETS) */
-  plates: {
-    title: 'V&M 2 photos',
-    anchor: 'vision',
-    onlyWith: { key: 'purpose', id: 2 },
-    options: [
-      { id: 1, label: 'Pair 1' },
-      { id: 2, label: 'Pair 2' },
-      { id: 3, label: 'Pair 3' },
-      { id: 4, label: 'Pair 4' },
-      { id: 5, label: 'Pair 5' },
-      { id: 6, label: 'Pair 6' },
-    ],
-  },
-  contact: {
-    title: 'Contact',
-    anchor: 'contact',
-    options: [
-      { id: 1, label: 'Routes + drawer' },
-      { id: 2, label: 'Statement + drawer' },
-      { id: 3, label: 'Inline reveal' },
-      { id: 4, label: 'Navy band + modal' },
-      { id: 5, label: 'Invitation' },
-      { id: 6, label: 'Orbit' },
-      { id: 7, label: 'Headline' },
-      { id: 8, label: 'Plate' },
-    ],
-  },
 } as const
 
 export type VariantKey = keyof typeof VARIANTS
 
-/** the version number of a section, read from the address; anything unknown (or retired) falls back to 1 */
+/** the version a group shows when the address does not ask for one */
+const defaultOf = (key: VariantKey): number => {
+  const group = VARIANTS[key]
+  return 'default' in group ? group.default : 1
+}
+
+/** the version the address asks for; anything missing, unknown or retired falls back to the group's default */
+const versionOf = (params: URLSearchParams, key: VariantKey): number => {
+  const raw = params.get(key)
+  const n = Number(raw)
+  return raw != null && VARIANTS[key].options.some((o) => o.id === n) ? n : defaultOf(key)
+}
+
+/** the version number of a section, read from the address */
 export function useVariant(key: VariantKey): number {
   const [params] = useSearchParams()
-  const n = Number(params.get(key))
-  return VARIANTS[key].options.some((o) => o.id === n) ? n : 1
+  return versionOf(params, key)
 }
 
 /** A small floating panel to flip between versions; only shown with ?review (or once a version is chosen) */
@@ -92,7 +77,7 @@ export function VersionSwitcher() {
   const pick = (key: VariantKey, n: number) => {
     const next = new URLSearchParams(params)
     next.set('review', '')
-    if (n === 1) next.delete(key)
+    if (n === defaultOf(key)) next.delete(key)
     else next.set(key, String(n))
     setParams(next, { replace: true, preventScrollReset: true })
   }
@@ -104,11 +89,7 @@ export function VersionSwitcher() {
       </button>
       {(Object.keys(VARIANTS) as VariantKey[]).map((key) => {
         const group = VARIANTS[key]
-        // a group that belongs to one version of another section only shows while that version is up
-        const dep = 'onlyWith' in group ? group.onlyWith : null
-        if (dep && Number(params.get(dep.key)) !== dep.id) return null
-        const asked = Number(params.get(key))
-        const current = group.options.some((o) => o.id === asked) ? asked : 1
+        const current = versionOf(params, key)
         return (
           <div key={key} className="iti-versions-row">
             <span className="iti-versions-title">{group.title}</span>
