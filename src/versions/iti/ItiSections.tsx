@@ -15,13 +15,12 @@ import {
 } from 'framer-motion'
 import { Reveal } from '../../components/Reveal'
 import { useCountUp } from '../../hooks/useCountUp'
-import { useVariant } from './variants'
 import ItiLogo from './ItiLogo'
 import { Picture } from './media'
 import { requestAsset } from './mapBus'
 import { EASE_IN_OUT, EASE_OUT, Magnetic, SplitReveal } from './fx'
 import logoMarks from './logoMarks.json'
-import { BUSINESS_GROUPS, CONTACT, CONTACT_FORM, COPY, INQUIRIES, LANGS, type InquiryId, type Lang } from './content'
+import { BUSINESS_GROUPS, CONTACT, CONTACT_FORM, COPY, INQUIRIES, LANGS, SOCIAL, type InquiryId, type Lang } from './content'
 
 /** Words at the end of a headline that carry the copper-champagne gradient */
 const emph = (lang: Lang, en: number, ar: number) => (lang === 'ar' ? ar : en)
@@ -291,7 +290,7 @@ function AboutLogo({ reduce, sectionRef }: { reduce: boolean; sectionRef: RefObj
   const [wide] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches)
   return (
     <motion.div
-      className="pointer-events-none relative ms-auto -mb-5 aspect-[926/1004] h-28 sm:h-40 lg:absolute lg:end-10 lg:top-0 lg:mb-0 lg:h-[300px] xl:end-20 xl:h-[330px]"
+      className="pointer-events-none relative ms-auto -mb-5 aspect-[926/1004] h-28 sm:h-40 lg:absolute lg:end-10 lg:top-0 lg:mb-0 lg:h-[250px] xl:end-20 xl:h-[270px]"
       style={reduce || !wide ? undefined : { y: drift }}
       initial={reduce ? false : { opacity: 0, scale: 0.96 }}
       whileInView={{ opacity: 1, scale: 1 }}
@@ -313,18 +312,15 @@ export function ItiAbout({ lang }: { lang: Lang }) {
   const statsRef = useRef<HTMLDListElement | null>(null)
   const counted = useInView(statsRef, { margin: '-60px 0px' })
   const n = COPY.stats.length
-  // version 1: all five on one navy plate; version 2: each figure on its own tile of dark glass; version 3: the one plate, in glass
-  const figures = useVariant('stats')
-  const glass = figures === 2
   return (
     <section
       id="about"
       ref={ref}
-      className="iti-about relative overflow-hidden py-24 sm:py-32"
+      className="iti-about relative overflow-hidden py-16 sm:py-[5.5rem]"
     >
       <div className="relative mx-auto max-w-[1400px] px-5 sm:px-8">
         {/* headline block; on desktop the logo lives beside it, sized to it, so it never reaches the figures */}
-        <div className="relative lg:min-h-[360px] xl:min-h-[400px]">
+        <div className="relative lg:min-h-[270px] xl:min-h-[290px]">
           <AboutLogo reduce={reduce} sectionRef={ref} />
           <div className="relative lg:max-w-[66%]">
             <Reveal>
@@ -341,11 +337,7 @@ export function ItiAbout({ lang }: { lang: Lang }) {
 
         {/* the Group at a glance — a deep-blue plate set into the Mist band; the figures count up every time it comes into view */}
         <motion.dl
-          className={
-            glass
-              ? 'iti-stats-glass relative mt-16 grid grid-cols-2 gap-3 sm:mt-20 sm:gap-4 lg:grid-cols-5'
-              : `iti-stats ${figures === 3 ? 'is-glass' : ''} relative mt-16 grid grid-cols-2 overflow-hidden rounded-[26px] px-6 sm:mt-20 sm:px-10 lg:grid-cols-5 lg:px-4`
-          }
+          className="iti-stats relative mt-10 grid grid-cols-2 overflow-hidden rounded-[26px] px-6 sm:mt-12 sm:px-10 lg:grid-cols-5 lg:px-4"
           variants={stripParent}
           initial={anim}
           whileInView="show"
@@ -356,21 +348,17 @@ export function ItiAbout({ lang }: { lang: Lang }) {
             <motion.div
               key={s.label.en}
               variants={stripItem}
-              className={
-                glass
-                  ? `iti-glass-tile group ${i === n - 1 ? 'col-span-2 lg:col-span-1' : ''}`
-                  : `group relative flex flex-col py-8 sm:py-10 ${i % 2 === 0 ? 'pe-4' : 'ps-5'} lg:px-7 ${i === n - 1 ? 'col-span-2 lg:col-span-1' : ''}`
-              }
+              className={`group relative flex flex-col py-7 sm:py-8 ${i % 2 === 0 ? 'pe-4' : 'ps-5'} lg:px-7 ${i === n - 1 ? 'col-span-2 lg:col-span-1' : ''}`}
             >
               {/* dividers: between columns, and between rows on phones */}
-              {!glass && i > 0 && (
+              {i > 0 && (
                 <motion.span
                   variants={lineY}
                   className={`absolute inset-y-7 start-0 w-px origin-top bg-white/14 ${i % 2 === 1 ? '' : 'hidden lg:block'}`}
                   aria-hidden
                 />
               )}
-              {!glass && i >= 2 && (
+              {i >= 2 && (
                 <motion.span variants={lineX} className="absolute inset-x-0 top-0 h-px origin-left bg-white/14 lg:hidden rtl:origin-right" aria-hidden />
               )}
               <dt className="order-last mt-3 text-[0.84rem] leading-snug font-medium text-white/65 transition-colors duration-300 group-hover:text-white">
@@ -380,12 +368,12 @@ export function ItiAbout({ lang }: { lang: Lang }) {
                 className="relative w-fit pb-2 font-[family-name:var(--iti-head)] text-[clamp(1.85rem,2.7vw,2.5rem)] leading-none font-extrabold tracking-tight text-white transition-transform duration-500 ease-out motion-safe:group-hover:-translate-y-1"
                 dir="ltr"
               >
-                <span className="text-[var(--iti-champagne)]">{s.prefix}</span>
+                {/* the whole figure in white, signs included; a white rule grows under the one in focus */}
+                {s.prefix}
                 <StatCount value={s.value} start={counted} still={reduce} />
-                <span className="text-[var(--iti-champagne)]">{s.suffix}</span>
-                {/* copper underline grows under the figure in focus */}
+                {s.suffix}
                 <span
-                  className="absolute inset-x-0 bottom-0 h-[2px] origin-left scale-x-0 bg-[var(--iti-copper-soft)] transition-transform duration-500 ease-out motion-safe:group-hover:scale-x-100"
+                  className="absolute inset-x-0 bottom-0 h-[2px] origin-left scale-x-0 bg-white transition-transform duration-500 ease-out motion-safe:group-hover:scale-x-100"
                   aria-hidden
                 />
               </dd>
@@ -719,7 +707,7 @@ export function ItiValues({ lang }: { lang: Lang }) {
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'start 0.35'] })
   const thread = useSpring(scrollYProgress, { stiffness: 120, damping: 26 })
   return (
-    <section id="values" ref={ref} className="iti-values relative isolate overflow-hidden pt-20 pb-24 sm:pt-24 sm:pb-32">
+    <section id="values" ref={ref} className="iti-values relative isolate overflow-hidden pt-14 pb-16 sm:pt-16 sm:pb-20">
       {/* the night carried over from Vision & Mission: a steel glow and a copper thread low across the field */}
       <svg className="pointer-events-none absolute inset-0 -z-10 h-full w-full rtl:-scale-x-100" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden>
         <defs>
@@ -754,7 +742,7 @@ export function ItiValues({ lang }: { lang: Lang }) {
           </Reveal>
         </div>
 
-        <div className="mt-14 lg:mt-16">
+        <div className="mt-10 lg:mt-11">
           <ValuesPath lang={lang} reduce={reduce} />
           <ValuesTimeline lang={lang} reduce={reduce} />
         </div>
@@ -777,11 +765,11 @@ const markOf = (logo?: string) => {
   const name = logo?.split('/').pop()?.replace(/(-clear)?\.png$/, '')
   return name && MARKS[name] ? name : null
 }
-/** a solid plate reads heavier than lettering of the same size, so it is set a little smaller */
-const MARK_TRIM: Record<string, number> = { bmic: 0.88 }
+/** the two long wordmarks read larger than the rest at equal area, so they are set smaller (client, 2026-12-01) */
+const MARK_TRIM: Record<string, number> = { 'royal-elminya': 0.84, ventura: 0.84 }
 /** Every logo at the same optical weight: the same area, whatever its shape — a wide wordmark is set lower and longer,
  *  a square mark taller. The result is the logo's height as a share of the cell's. */
-const markHeight = (name: string) => Math.max(27, Math.min(52, 60 / Math.sqrt(MARKS[name]))) * (MARK_TRIM[name] ?? 1)
+const markHeight = (name: string) => Math.max(30, Math.min(58, 66 / Math.sqrt(MARKS[name]))) * (MARK_TRIM[name] ?? 1)
 
 function PinIcon({ className = '' }: { className?: string }) {
   return (
@@ -794,16 +782,13 @@ function PinIcon({ className = '' }: { className?: string }) {
 
 export function ItiBusinesses({ lang }: { lang: Lang }) {
   const t = COPY.businesses
-  const rtl = lang === 'ar'
   const reduce = !!useReducedMotion()
   const [sector, setSector] = useState<string | null>(null)
   const [hover, setHover] = useState<string | null>(null)
-  // the company last opened keeps its own colours, so it is still marked when the visitor comes back from the map
-  const [picked, setPicked] = useState<string | null>(null)
   const cells = BUSINESS_GROUPS.flatMap((g) => g.items.map((b) => ({ b, g })))
   const hoverSector = hover ? cells.find((c) => c.b.id === hover)?.g.id : null
   return (
-    <section id="businesses" className="iti-businesses relative py-24 sm:py-32">
+    <section id="businesses" className="iti-businesses relative py-16 sm:py-20">
       <div className="mx-auto max-w-[1400px] px-5 sm:px-8">
         {/* heading: the statement and its context side by side, split by a hairline — the context starts on the title's first line */}
         <Reveal>
@@ -818,7 +803,7 @@ export function ItiBusinesses({ lang }: { lang: Lang }) {
         </div>
 
         {/* sectors — the classification, as quiet tabs */}
-        <Reveal delay={0.1} className="mt-14 sm:mt-16">
+        <Reveal delay={0.1} className="mt-9 sm:mt-10">
           <div role="group" aria-label={t.filterLabel[lang]} className="flex flex-wrap gap-x-7 gap-y-2">
             {[{ id: null as string | null, title: t.all }, ...BUSINESS_GROUPS.map((g) => ({ id: g.id as string | null, title: g.title }))].map((s) => {
               const on = sector === s.id
@@ -840,7 +825,7 @@ export function ItiBusinesses({ lang }: { lang: Lang }) {
 
         {/* the grid */}
         <motion.ul
-          className="iti-biz-grid mt-6 grid grid-cols-2 lg:grid-cols-3"
+          className="iti-biz-grid mt-5 grid grid-cols-2 lg:grid-cols-3"
           initial={reduce ? false : 'hidden'}
           whileInView="show"
           viewport={{ once: true, margin: '-80px' }}
@@ -858,15 +843,12 @@ export function ItiBusinesses({ lang }: { lang: Lang }) {
               >
                 <button
                   type="button"
-                  onClick={() => {
-                    setPicked(b.id)
-                    requestAsset(b.asset)
-                  }}
+                  onClick={() => requestAsset(b.asset)}
                   onPointerEnter={() => setHover(b.id)}
                   onFocus={() => setHover(b.id)}
                   onBlur={() => setHover(null)}
                   aria-label={`${b.name} — ${t.onMap[lang]}`}
-                  className={`iti-biz-cell group ${off ? 'is-off' : ''} ${picked === b.id ? 'is-picked' : ''}`}
+                  className={`iti-biz-cell group ${off ? 'is-off' : ''}`}
                 >
                   <span className="iti-biz-plate" aria-hidden />
                   <span className="iti-biz-meta" aria-hidden>
@@ -899,16 +881,6 @@ export function ItiBusinesses({ lang }: { lang: Lang }) {
             )
           })}
         </motion.ul>
-
-        {/* hand-off to the map */}
-        <Reveal className="mt-10 flex justify-end">
-          <a href="#footprint" className="iti-explore group">
-            <PinIcon className="h-5 w-5 text-[var(--iti-copper)]" />
-            <span className="h-6 w-px bg-[var(--iti-line)]" aria-hidden />
-            <span>{t.explore[lang]}</span>
-            <Arrow rtl={rtl} className="text-[var(--iti-copper)]" />
-          </a>
-        </Reveal>
       </div>
     </section>
   )
@@ -1621,7 +1593,7 @@ function ContactHeadline({ lang }: { lang: Lang }) {
   const heat = { onPointerEnter: () => setHot(true), onPointerLeave: () => setHot(false) }
   const open = () => q.openForm(null)
   return (
-    <section id="contact" className="iti-cta-line relative overflow-hidden py-24 sm:py-32">
+    <section id="contact" className="iti-cta-line relative overflow-hidden py-16 sm:py-20">
       <div className="mx-auto max-w-[1400px] px-5 sm:px-8">
         <Reveal>
           <p className="iti-eyebrow">{t.eyebrow[lang]}</p>
@@ -1661,15 +1633,52 @@ export function ItiContact({ lang }: { lang: Lang }) {
   return <ContactHeadline lang={lang} />
 }
 
+/** line drawings in the site's own icon style; X is its mark, since two plain strokes would read as "close" */
+const SOCIAL_ICONS: Record<string, ReactNode> = {
+  linkedin: (
+    <>
+      <rect x="3.5" y="3.5" width="17" height="17" rx="3" />
+      <path d="M8 10.6v5.9M8 7.6v.01M11.7 16.5v-5.9M11.7 13.2c0-1.6.9-2.7 2.3-2.7s2.3 1 2.3 2.7v3.3" />
+    </>
+  ),
+  facebook: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M13 20.4v-9.5c0-1.3.7-2.1 2-2.1h1M10.3 12.7h4.7" />
+    </>
+  ),
+  x: (
+    <path
+      transform="translate(4.6 4.6) scale(0.62)"
+      fill="currentColor"
+      stroke="none"
+      d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"
+    />
+  ),
+  instagram: (
+    <>
+      <rect x="3.5" y="3.5" width="17" height="17" rx="5" />
+      <circle cx="12" cy="12" r="3.7" />
+      <path d="M16.8 7.2v.01" />
+    </>
+  ),
+  youtube: (
+    <>
+      <rect x="2.5" y="6" width="19" height="12" rx="3.6" />
+      <path d="m10.3 9.6 4.4 2.4-4.4 2.4Z" />
+    </>
+  ),
+}
+
 export function ItiFooter({ lang }: { lang: Lang }) {
   const t = COPY.footer
   const nav = COPY.nav
   return (
     <footer className="relative bg-[var(--iti-surface-dark)] text-white">
-      <div className="mx-auto flex max-w-[1400px] flex-col gap-10 px-5 py-14 sm:px-8 md:flex-row md:items-end md:justify-between">
+      <div className="mx-auto flex max-w-[1400px] flex-col gap-7 px-5 py-9 sm:px-8 md:flex-row md:items-end md:justify-between">
         <div>
-          <ItiLogo tone="white" layout="horizontal" className="h-[56px] w-[224px]" />
-          <p className="mt-5 text-[0.72rem] font-semibold tracking-[0.22em] uppercase text-white/50">{t.tagline[lang]}</p>
+          <ItiLogo tone="white" layout="horizontal" className="h-[50px] w-[200px]" />
+          <p className="mt-4 text-[0.72rem] font-semibold tracking-[0.22em] uppercase text-white/50">{t.tagline[lang]}</p>
         </div>
         <ul className="flex flex-wrap gap-x-7 gap-y-3 text-sm text-white/65">
           {(['about', 'businesses', 'footprint', 'contact'] as const).map((k) => (
@@ -1682,19 +1691,30 @@ export function ItiFooter({ lang }: { lang: Lang }) {
         </ul>
       </div>
       <div className="border-t border-white/10">
-        <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-4 px-5 py-6 sm:px-8">
+        <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-x-6 gap-y-4 px-5 py-4 sm:px-8">
           <p className="text-xs text-white/45">{t.rights[lang]}</p>
-          <Magnetic strength={0.3}>
-            <a
-              href="#top"
-              aria-label={t.top[lang]}
-              className="group flex h-10 w-10 items-center justify-center rounded-full border border-white/20 text-white/70 transition hover:border-[var(--iti-copper-soft)] hover:text-white"
-            >
-              <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-y-0.5" aria-hidden>
-                <path d="M8 13V3M4 7l4-4 4 4" stroke="currentColor" strokeWidth="1.7" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </a>
-          </Magnetic>
+          <div className="flex items-center gap-2">
+            {/* the Group's channels; one without an address yet is drawn, but is not a link */}
+            <ul className="flex items-center gap-2" aria-label={t.follow[lang]}>
+              {SOCIAL.map((c) => (
+                <li key={c.id}>
+                  <a href={c.url} target={c.url ? '_blank' : undefined} rel={c.url ? 'noreferrer' : undefined} aria-label={c.label} title={c.label} className="iti-social">
+                    <svg viewBox="0 0 24 24" className="h-[17px] w-[17px]" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                      {SOCIAL_ICONS[c.id]}
+                    </svg>
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <span className="mx-1.5 h-5 w-px bg-white/15" aria-hidden />
+            <Magnetic strength={0.3}>
+              <a href="#top" aria-label={t.top[lang]} className="iti-social group">
+                <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-y-0.5" aria-hidden>
+                  <path d="M8 13V3M4 7l4-4 4 4" stroke="currentColor" strokeWidth="1.7" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </a>
+            </Magnetic>
+          </div>
         </div>
       </div>
     </footer>

@@ -92,6 +92,10 @@ const LOGOS = {
   cleopatra: { src: `${STAGED}/cleopatra.png` },
 }
 
+/** Photographs shown large and asked to be as sharp as possible (Vision & Mission, 2026-12-01): encoded at a much higher
+ *  quality, and always with a copy at the source's full width, however close that is to the step below it. */
+const BEST = new Set(['purpose-works', 'purpose-berth'])
+
 const fresh = (src, out) => fs.existsSync(out) && fs.statSync(out).mtimeMs >= fs.statSync(src).mtimeMs
 
 async function photo(name, src) {
@@ -99,7 +103,8 @@ async function photo(name, src) {
   const srcW = meta.orientation && meta.orientation >= 5 ? meta.height : meta.width
   const widths = WIDTHS.filter((w) => w <= srcW * 1.05)
   const top = widths.at(-1) ?? 0
-  if (top < WIDTHS[WIDTHS.length - 1] && srcW > top * 1.25) widths.push(Math.round(srcW))
+  const best = BEST.has(name)
+  if (top < WIDTHS[WIDTHS.length - 1] && srcW > top * (best ? 1.05 : 1.25)) widths.push(Math.round(srcW))
   const made = []
   for (const w of widths) {
     const base = path.join(OUT_IMG, `${name}-${w}`)
@@ -108,8 +113,8 @@ async function photo(name, src) {
       continue
     }
     const pipe = sharp(src, { limitInputPixels: false }).rotate().resize({ width: w, withoutEnlargement: true })
-    await pipe.clone().avif({ quality: 52, effort: 5 }).toFile(`${base}.avif`)
-    await pipe.clone().webp({ quality: 74, effort: 5 }).toFile(`${base}.webp`)
+    await pipe.clone().avif({ quality: best ? 74 : 52, effort: best ? 7 : 5 }).toFile(`${base}.avif`)
+    await pipe.clone().webp({ quality: best ? 92 : 74, effort: best ? 6 : 5 }).toFile(`${base}.webp`)
     made.push(w)
   }
   return made

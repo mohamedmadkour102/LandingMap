@@ -53,3 +53,6 @@ export function Picture({ k, sizes, alt = '', className, style, priority = false
     </picture>
   )
 }
+
+/** the globe's Earth surface at a given width (2048 or 4096); see scripts/build-earth.mjs */
+export const earthUrl = (w: number) => `/iti/earth/earth-${w}.webp`

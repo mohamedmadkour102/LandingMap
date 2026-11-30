@@ -16,20 +16,11 @@ import { useSearchParams } from 'react-router-dom'
 /*   2026-11-30, when the client settled on 14).                       */
 /*   Contact 1–6 and 8 (2026-11-30): Contact is version 7, and with    */
 /*   one version left it no longer has a row in the switcher.          */
+/*   Figures 2 and 3, the two glass treatments (2026-12-01): the       */
+/*   client kept the navy plate.                                       */
 /* ------------------------------------------------------------------ */
 
 export const VARIANTS = {
-  /** About: what the Group's figures stand on. Glass was asked for on 2026-11-30; the navy plate is kept for the final decision */
-  stats: {
-    title: 'Figures',
-    anchor: 'about',
-    default: 2,
-    options: [
-      { id: 1, label: 'Navy plate' },
-      { id: 2, label: 'Glass tiles' },
-      { id: 3, label: 'Glass plate' },
-    ],
-  },
   purpose: {
     title: 'Vision & Mission',
     anchor: 'vision',

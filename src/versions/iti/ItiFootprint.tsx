@@ -8,7 +8,8 @@ import type { Feature, FeatureCollection, Geometry } from 'geojson'
 import regionsTopo from './geo/regions.topo.json'
 import { AnimatedNumber } from '../../components/AnimatedNumber'
 import { useCountUp } from '../../hooks/useCountUp'
-import { Picture, photoUrl } from './media'
+import { Picture, earthUrl, photoUrl } from './media'
+import earthFirst from './earth-512.webp?inline'
 import { onAssetRequest, takePendingAsset } from './mapBus'
 import { createEarthRenderer, type EarthRenderer } from './earthGL'
 import {
@@ -487,6 +488,24 @@ export default function ItiFootprint({ lang }: Props) {
     return () => io.disconnect()
   }, [flyTo, reduceMotion, startReveal])
 
+  /* Pointing at a market stops the idle spin and previews it — but only a mouse that actually moved counts.
+     When the page scrolls under a resting pointer the browser fires the same mouse events, and whether the pointer
+     then happens to be parked over a market or a row of the list is chance: the globe turned in one window and
+     stood still in another. So the last real movement is remembered, and hover handlers ask for it. */
+  const movedAt = useRef(-1e9)
+  useEffect(() => {
+    let x = NaN
+    let y = NaN
+    const onMove = (e: PointerEvent) => {
+      if (e.clientX !== x || e.clientY !== y) movedAt.current = performance.now()
+      x = e.clientX
+      y = e.clientY
+    }
+    window.addEventListener('pointermove', onMove, { capture: true, passive: true })
+    return () => window.removeEventListener('pointermove', onMove, { capture: true })
+  }, [])
+  const pointing = () => performance.now() - movedAt.current < 200
+
   /* Slow idle spin while the whole globe is in view — pauses on hover, drag, zoom, or off-screen */
   useEffect(() => {
     if (focus || dragging || !settled || reduceMotion || hovered || !inView) return
@@ -617,14 +636,16 @@ export default function ItiFootprint({ lang }: Props) {
     if (!c) return
     let alive = true
     let r: EarthRenderer | null = null
-    const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
-    const lite = conn?.saveData || /2g/.test(conn?.effectiveType ?? '')
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string; downlink?: number } }).connection
+    // the 4K surface is 400 kB: not for a visitor who asked to save data, or whose line would take many seconds over it
+    const lite = conn?.saveData || /2g/.test(conn?.effectiveType ?? '') || (conn?.downlink ?? 10) < 1.5
 
-    const load = (target: EarthRenderer, w: number) =>
+    const load = (target: EarthRenderer, w: number, src = earthUrl(w)) =>
       new Promise<void>((done) => {
         const img = new Image()
         img.decoding = 'async'
-        img.src = `/iti/earth/earth-${w}.webp`
+        img.fetchPriority = 'high'
+        img.src = src
         img
           .decode()
           .then(() => {
@@ -646,7 +667,10 @@ export default function ItiFootprint({ lang }: Props) {
       }
       setGlFailed(false)
       const target = r
-      // 2K paints first; the 4K surface follows when the screen and the GPU can use it
+      // The globe is never bare: a small Earth that travels inside this file is drawn at once.
+      // The 2K surface replaces it as soon as it arrives (the page starts fetching it while the visitor is still
+      // reading the sections above), and the 4K one follows when the screen, the GPU and the line can use it.
+      void load(target, 512, earthFirst)
       void load(target, 2048).then(() => {
         if (!alive || earthRef.current !== target || lite || target.maxTexture < 4096 || !window.matchMedia('(min-width: 768px)').matches) return
         const idle = window.requestIdleCallback ?? ((fn: () => void) => window.setTimeout(fn, 500))
@@ -1192,7 +1216,8 @@ export default function ItiFootprint({ lang }: Props) {
                       strokeDasharray={building ? '4 3' : undefined}
                       strokeLinejoin="round"
                       className="transition-[fill] duration-300"
-                      onMouseEnter={() => m.id !== focus && !dragRef.current?.moved && setHovered(m.id)}
+                      onMouseEnter={() => pointing() && m.id !== focus && !dragRef.current?.moved && setHovered(m.id)}
+                      onMouseMove={() => pointing() && m.id !== focus && !dragRef.current?.moved && setHovered(m.id)}
                       onMouseLeave={() => setHovered((cur) => (cur === m.id ? null : cur))}
                       onClick={() => onCountryClick(iso)}
                     />
@@ -1389,7 +1414,8 @@ export default function ItiFootprint({ lang }: Props) {
                       tabIndex={live ? 0 : -1}
                       aria-hidden={live ? undefined : true}
                       aria-label={m.name[lang]}
-                      onMouseEnter={() => !dragRef.current?.moved && setHovered(m.id)}
+                      onMouseEnter={() => pointing() && !dragRef.current?.moved && setHovered(m.id)}
+                      onMouseMove={() => pointing() && !dragRef.current?.moved && setHovered(m.id)}
                       onMouseLeave={() => setHovered(null)}
                       onFocus={() => setHovered(m.id)}
                       onBlur={() => setHovered(null)}
@@ -1698,7 +1724,8 @@ export default function ItiFootprint({ lang }: Props) {
                         if (active) backToMap()
                         else focusMarket(m.id)
                       }}
-                      onMouseEnter={() => !active && setHovered(m.id)}
+                      onMouseEnter={() => pointing() && !active && setHovered(m.id)}
+                      onMouseMove={() => pointing() && !active && setHovered(m.id)}
                       onMouseLeave={() => setHovered(null)}
                       aria-pressed={active}
                       className={`iti-market-row group relative flex w-full items-center gap-4 overflow-hidden py-4 text-start transition ${

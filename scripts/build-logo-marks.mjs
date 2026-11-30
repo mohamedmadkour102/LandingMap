@@ -6,7 +6,7 @@
  *   public/iti/logos/grid/<name>.png        the logo in its own colours, trimmed to its artwork
  *   public/iti/logos/grid/<name>-mono.png   the same artwork as a mask (white, with alpha), painted by CSS
  *
- * The mask is not a flat silhouette. White parts of a logo (the letters on BMIC's plate) are knocked out, and lighter
+ * The mask is not a flat silhouette. White parts of a logo are knocked out, and lighter
  * colours come out a little lighter than darker ones, so a two-colour mark keeps its drawing in one colour.
  * These are derived from the PNGs we were given; proper one-colour artwork from each company would be better still.
  *

@@ -1020,6 +1020,7 @@ export const COPY = {
     tagline: { en: 'Built for Global Growth', ar: 'مبنيّة للنمو العالمي', es: 'Hechos para el crecimiento global' },
     rights: { en: '© 2026 ITI Group. All rights reserved.', ar: '© 2026 مجموعة ITI. جميع الحقوق محفوظة.', es: '© 2026 ITI Group. Todos los derechos reservados.' },
     companies: { en: 'Group companies', ar: 'شركات المجموعة', es: 'Empresas del Grupo' },
+    follow: { en: 'Follow us', ar: 'تابعونا', es: 'Síganos' },
     top: { en: 'Back to top', ar: 'العودة إلى الأعلى', es: 'Volver arriba' },
   },
 }
@@ -1034,6 +1035,16 @@ export const CONTACT = {
 /* Contact form — inquiry routes drawn from what the Group actually    */
 /* does: cement & SCM, SHG zinc, cables, port terminals, investment    */
 /* ------------------------------------------------------------------ */
+
+/** The Group's social channels, shown in the footer. The addresses have not been supplied yet (asked 2026-12-01):
+ *  a channel without a `url` is drawn, but is not a link until its address is filled in here. */
+export const SOCIAL: { id: 'linkedin' | 'facebook' | 'x' | 'instagram' | 'youtube'; label: string; url?: string }[] = [
+  { id: 'linkedin', label: 'LinkedIn' },
+  { id: 'facebook', label: 'Facebook' },
+  { id: 'x', label: 'X' },
+  { id: 'instagram', label: 'Instagram' },
+  { id: 'youtube', label: 'YouTube' },
+]
 
 export type InquiryId = 'partnership' | 'procurement' | 'distribution' | 'general'
 

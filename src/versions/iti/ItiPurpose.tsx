@@ -246,8 +246,9 @@ function PurposeLight({ lang }: { lang: Lang }) {
 /* Two photographs supplied by the client, in their own colours. Neither is framed: each runs off its own edge of the      */
 /* screen and dissolves into the section's navy towards the text, and the two overlap where one statement hands over       */
 /* to the other, so the section reads as one place rather than two rows.                                                   */
-/* Chosen by the client on 2026-11-30, with three changes: the Vision comes first, the navy is the larger part of the      */
-/* stage (each photograph keeps to well under half of it), and the plant stands lower in its frame under more sky.         */
+/* Chosen by the client on 2026-11-30 with the Vision first. Revised on 2026-12-01: the photographs are the ship at its     */
+/* berth (Vision) and the cement plant at dusk (Mission); each takes half of the stage and ends before the words begin;    */
+/* the statements carry no numbers; and each band is about two thirds of a screen tall instead of nearly a whole one.      */
 /* Nothing is pinned. The page scrolls normally; what the scroll drives is small and in step: each photograph comes in     */
 /* from its own edge and settles, drifting a little slower than the page, while its statement fills word by word.          */
 /* A single copper line leaves the Vision, crosses the stage and arrives at the Mission.                                   */
@@ -263,11 +264,14 @@ function useBand() {
 function ReachPlate({
   k,
   side,
+  sizes,
   enter,
   pass,
   still,
 }: {
   k: string
+  /** how wide the photograph is drawn (it covers its half of the stage by height, so it is wider than that half) */
+  sizes: string
   /** which edge of the screen the photograph runs off, in reading terms: the far edge (end) or the near one (start) */
   side: 'start' | 'end'
   enter: MotionValue<number>
@@ -286,7 +290,7 @@ function ReachPlate({
   return (
     <div ref={el} className={`iti-reach-plate is-${side}`} aria-hidden>
       <motion.div className="iti-reach-art" style={still ? undefined : { y, scale }}>
-        <Picture k={k} sizes="(min-width: 1024px) 70vw, 100vw" className="h-full w-full object-cover" />
+        <Picture k={k} sizes={sizes} className="h-full w-full object-cover" />
       </motion.div>
     </div>
   )
@@ -300,15 +304,13 @@ function ReachCopy({ lang, which, enter, still }: { lang: Lang; which: 'mission'
   const bodyY = useTransform(enter, [0.62, 0.88], [16, 0])
   return (
     <>
-      <motion.h2 className="iti-eyebrow iti-eyebrow-light iti-purpose-eyebrow" style={still ? undefined : { opacity: labelOpacity, y: labelY }}>
-        <span dir="ltr">{which === 'vision' ? '01' : '02'}</span>
-        <span aria-hidden className="h-px w-6 bg-white/30" />
+      <motion.h2 className="iti-eyebrow iti-eyebrow-light" style={still ? undefined : { opacity: labelOpacity, y: labelY }}>
         {s.eyebrow[lang]}
       </motion.h2>
-      <div className="mt-7">
+      <div className="mt-6">
         <Statement text={s.headline[lang]} p={enter} range={[0.2, 0.72]} still={still} accent={s.accent[lang]} className="iti-reach-statement" />
       </div>
-      <motion.p className="iti-reach-body mt-7" style={still ? undefined : { opacity: bodyOpacity, y: bodyY }}>
+      <motion.p className="iti-reach-body mt-6" style={still ? undefined : { opacity: bodyOpacity, y: bodyY }}>
         {s.body[lang]}
       </motion.p>
     </>
@@ -329,12 +331,12 @@ function PurposeReach({ lang }: { lang: Lang }) {
     <section id="vision" className="iti-reach relative isolate overflow-hidden text-white" aria-label={`${COPY.vision.eyebrow[lang]} · ${COPY.mission.eyebrow[lang]}`}>
       <div className="iti-purpose-seam absolute inset-x-0 top-0 z-10 h-28" />
 
-      {/* ---- 01 Vision: the port running off the near edge, the statement on the far side ---- */}
+      {/* ---- Vision: the ship at its berth running off the near edge, the statement on the far side ---- */}
       <div ref={vision.ref} className="iti-reach-band">
-        <ReachPlate k="purpose-port" side="start" enter={vision.enter} pass={vision.pass} still={still} />
+        <ReachPlate k="purpose-berth" side="start" sizes="(min-width: 1024px) 70vw, 112vw" enter={vision.enter} pass={vision.pass} still={still} />
         <div className="iti-reach-grid">
-          <div className="max-lg:hidden lg:col-span-7" aria-hidden />
-          <div className="iti-reach-copy lg:col-span-5">
+          <div className="max-lg:hidden lg:col-span-6" aria-hidden />
+          <div className="iti-reach-copy lg:col-span-6">
             <div className="max-lg:hidden flex-1" />
             <ReachCopy lang={lang} which="vision" enter={vision.enter} still={still} />
             <div className="relative flex-1 max-lg:hidden" aria-hidden>
@@ -344,15 +346,15 @@ function PurposeReach({ lang }: { lang: Lang }) {
         </div>
       </div>
 
-      {/* ---- 02 Mission: the statement at the reading edge, the plant running off the far edge ---- */}
+      {/* ---- Mission: the statement at the reading edge, the plant at dusk running off the far edge ---- */}
       <div ref={mission.ref} className="iti-reach-band is-second">
-        <ReachPlate k="purpose-plant" side="end" enter={mission.enter} pass={mission.pass} still={still} />
+        <ReachPlate k="purpose-works" side="end" sizes="(min-width: 1024px) 88vw, 112vw" enter={mission.enter} pass={mission.pass} still={still} />
         <div className="iti-reach-grid">
           {/* the line comes back across the stage along the seam between the two, from the Vision's column to the Mission's */}
-          <div className="relative max-lg:hidden lg:col-span-7 lg:col-start-1 lg:row-start-1" aria-hidden>
+          <div className="relative max-lg:hidden lg:col-span-6 lg:col-start-1 lg:row-start-1" aria-hidden>
             <motion.span className="iti-reach-line absolute start-[7px] -end-[calc(2rem+8px)] top-0 h-px origin-right rtl:origin-left" style={line(across, 'scaleX')} />
           </div>
-          <div className="iti-reach-copy lg:col-span-5 lg:col-start-1 lg:row-start-1">
+          <div className="iti-reach-copy lg:col-span-6 lg:col-start-1 lg:row-start-1">
             <div className="relative flex-1 max-lg:hidden" aria-hidden>
               <motion.span className="iti-reach-line absolute start-[7px] top-0 bottom-10 w-px origin-top" style={line(arrive, 'scaleY')} />
             </div>

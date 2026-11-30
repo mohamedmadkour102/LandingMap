@@ -4,6 +4,7 @@ import ItiNav from './ItiNav'
 import { ItiAbout, ItiBusinesses, ItiContact, ItiFooter, ItiHero, ItiValues, ItiVision } from './ItiSections'
 import { COPY, LANGS, type Lang } from './content'
 import { VersionSwitcher } from './variants'
+import { earthUrl } from './media'
 
 /** The globe (d3 + geo data) ships in its own chunk, fetched while the visitor reads the upper sections */
 const loadFootprint = () => import('./ItiFootprint')
@@ -17,8 +18,23 @@ function DeferredFootprint({ lang }: { lang: Lang }) {
   useEffect(() => {
     const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1200))
     const cancel = window.cancelIdleCallback ?? window.clearTimeout
-    const id = idle(() => void loadFootprint())
-    return () => cancel(id as number)
+    // the code, and the Earth it draws: by the time the visitor reaches the map both are already in the browser's cache
+    let warm: HTMLImageElement | null = null
+    // (the code first, then the picture: on a slow line the two must not share the bandwidth)
+    let live = true
+    const id = idle(() => {
+      void loadFootprint().then(() => {
+        if (!live) return
+        warm = new Image()
+        warm.decoding = 'async'
+        warm.src = earthUrl(2048)
+      })
+    })
+    return () => {
+      live = false
+      cancel(id as number)
+      warm = null
+    }
   }, [])
 
   useEffect(() => {
