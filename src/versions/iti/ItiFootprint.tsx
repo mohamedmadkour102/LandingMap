@@ -11,7 +11,8 @@ import { useCountUp } from '../../hooks/useCountUp'
 import { Picture, earthUrl, photoUrl } from './media'
 import earthFirst from './earth-512.webp?inline'
 import { onAssetRequest, takePendingAsset } from './mapBus'
-import { createEarthRenderer, type EarthRenderer } from './earthGL'
+import { createEarthRenderer, type EarthBox, type EarthRenderer } from './earthGL'
+import earthRegions from './earthRegions.json'
 import {
   ASSETS,
   CITY_LABELS,
@@ -245,6 +246,9 @@ const LIGHT = (() => {
 })()
 
 /** The canvas covers the viewBox plus this margin, so a growing globe is not cut at the stage edge */
+/** Markets with a sharper surface of their own for when the camera closes in (scripts/build-earth-regions.mjs) */
+const REGIONS = earthRegions as Partial<Record<MarketId, EarthBox & { w: number; h: number }>>
+
 const CANVAS_PAD_X = 0.16
 const CANVAS_PAD_Y = 0.22
 
@@ -349,6 +353,9 @@ export default function ItiFootprint({ lang }: Props) {
   const earthRef = useRef<EarthRenderer | null>(null)
   const [glFailed, setGlFailed] = useState(false)
   const texAt = useRef<number | null>(null)
+  /** the regional surface now on the GPU (kept, so a rebuilt renderer gets it back) and when it arrived, for its fade-in */
+  const regNow = useRef<{ id: MarketId; img: HTMLImageElement } | null>(null)
+  const regAt = useRef<number | null>(null)
   const coordRef = useRef<HTMLSpanElement | null>(null)
   const introStarted = useRef(false)
   const revealStart = useRef<number | null>(reduceMotion ? -1e9 : null)
@@ -594,6 +601,10 @@ export default function ItiFootprint({ lang }: Props) {
 
   const revealNow = revealStart.current == null ? 0 : clamp01((performance.now() - revealStart.current) / 1700)
   const texAlpha = texAt.current == null ? 0 : clamp01((performance.now() - texAt.current) / 650)
+  // the regional surface fades in when it arrives, and only shows once the camera is in close: on the whole, turning
+  // globe it would be drawn far smaller than it is, and shimmer
+  const regFade = regAt.current == null ? 0 : clamp01((performance.now() - regAt.current) / 500)
+  const regAlpha = regFade * clamp01((view.s - GLOBE_R * 1.15) / (GLOBE_R * 0.5))
   const markerReveal = clamp01((revealNow - 0.35) / 0.45)
 
   /** Only countries that can be on screen are projected */
@@ -630,6 +641,8 @@ export default function ItiFootprint({ lang }: Props) {
   /* ---------------- canvas: the Earth (WebGL) ---------------- */
 
   const [, forceTick] = useState(0)
+  /** asks for the sharpest surface now (set once the renderer is up): a market being opened cannot wait for an idle moment */
+  const sharpen = useRef<(() => void) | null>(null)
 
   useEffect(() => {
     const c = canvasRef.current
@@ -637,7 +650,8 @@ export default function ItiFootprint({ lang }: Props) {
     let alive = true
     let r: EarthRenderer | null = null
     const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string; downlink?: number } }).connection
-    // the 4K surface is 400 kB: not for a visitor who asked to save data, or whose line would take many seconds over it
+    // the 4K surface is 400 kB: a visitor who asked to save data, or whose line would take many seconds over it,
+    // is not sent it just for looking at the whole globe — only when a market is opened, where 2K would show its pixels
     const lite = conn?.saveData || /2g/.test(conn?.effectiveType ?? '') || (conn?.downlink ?? 10) < 1.5
 
     const load = (target: EarthRenderer, w: number, src = earthUrl(w)) =>
@@ -669,12 +683,22 @@ export default function ItiFootprint({ lang }: Props) {
       const target = r
       // The globe is never bare: a small Earth that travels inside this file is drawn at once.
       // The 2K surface replaces it as soon as it arrives (the page starts fetching it while the visitor is still
-      // reading the sections above), and the 4K one follows when the screen, the GPU and the line can use it.
+      // reading the sections above). The 4K one follows in an idle moment when the screen and the line can use it —
+      // and at once, on any screen and any line, when a market is opened: zoomed in, 2K shows its pixels.
+      let asked4k = false
+      const fetch4k = () => {
+        if (asked4k || !alive || earthRef.current !== target || target.maxTexture < 4096) return
+        asked4k = true
+        void load(target, 4096)
+      }
+      sharpen.current = fetch4k
+      const kept = regNow.current
+      if (kept && REGIONS[kept.id]) target.setRegion(kept.img, kept.img.naturalWidth, kept.img.naturalHeight, REGIONS[kept.id]!)
       void load(target, 512, earthFirst)
       void load(target, 2048).then(() => {
-        if (!alive || earthRef.current !== target || lite || target.maxTexture < 4096 || !window.matchMedia('(min-width: 768px)').matches) return
+        if (lite || !window.matchMedia('(min-width: 768px)').matches) return
         const idle = window.requestIdleCallback ?? ((fn: () => void) => window.setTimeout(fn, 500))
-        idle(() => void load(target, 4096))
+        idle(fetch4k)
       })
       forceTick((n) => n + 1)
     }
@@ -695,8 +719,38 @@ export default function ItiFootprint({ lang }: Props) {
       c.removeEventListener('webglcontextrestored', onRestored)
       r?.dispose()
       earthRef.current = null
+      sharpen.current = null
     }
   }, [])
+
+  // Opening a market zooms far into the surface: make sure the sharpest one is on its way —
+  // the 4K globe, and the market's own regional surface, which is five times finer and is laid over the globe there.
+  useEffect(() => {
+    if (!focus) return
+    sharpen.current?.()
+    const box = REGIONS[focus]
+    if (!box || regNow.current?.id === focus) return
+    let live = true
+    const id = focus
+    const img = new Image()
+    img.decoding = 'async'
+    img.fetchPriority = 'high'
+    img.src = `/iti/earth/region-${id}.webp`
+    img
+      .decode()
+      .then(() => {
+        const r = earthRef.current
+        if (!live || !r) return
+        r.setRegion(img, img.naturalWidth, img.naturalHeight, box)
+        regNow.current = { id, img }
+        regAt.current = performance.now()
+        forceTick((n) => n + 1)
+      })
+      .catch(() => undefined)
+    return () => {
+      live = false
+    }
+  }, [focus])
 
   useEffect(() => {
     const c = canvasRef.current
@@ -719,12 +773,13 @@ export default function ItiFootprint({ lang }: Props) {
       reveal: revealNow,
       round,
       texAlpha,
+      regAlpha,
     })
   })
 
   /* keep painting until the intro and the texture fade have finished, even if the camera is still */
   useEffect(() => {
-    if ((revealStart.current == null || revealNow >= 1) && (texAt.current == null || texAlpha >= 1)) return
+    if ((revealStart.current == null || revealNow >= 1) && (texAt.current == null || texAlpha >= 1) && (regAt.current == null || regFade >= 1)) return
     const raf = requestAnimationFrame(() => forceTick((n) => n + 1))
     return () => cancelAnimationFrame(raf)
   })

@@ -32,11 +32,23 @@ export interface EarthFrame {
   round: number
   /** 0 → 1 fade-in once the texture has arrived */
   texAlpha: number
+  /** 0 → 1: how much of the open market's sharp regional surface is laid over the globe's own */
+  regAlpha: number
+}
+
+/** where a regional surface lies on the Earth, in degrees */
+export interface EarthBox {
+  lon0: number
+  lon1: number
+  lat0: number
+  lat1: number
 }
 
 export interface EarthRenderer {
   draw(f: EarthFrame): void
   setTexture(img: TexImageSource, w: number): void
+  /** a sharper picture of one part of the Earth (see scripts/build-earth-regions.mjs), drawn over the globe's own there */
+  setRegion(img: TexImageSource, w: number, h: number, box: EarthBox): void
   maxTexture: number
   dispose(): void
 }
@@ -65,10 +77,42 @@ uniform float uRound;
 uniform float uTexA;
 uniform vec3 uLight;
 uniform vec3 uCairo;
+uniform vec2 uTexSize;
+uniform float uCubic;
+uniform sampler2D uReg;
+uniform vec4 uRegBox;   // lon0, lon1, lat1 (top), lat0 (bottom), radians
+uniform vec2 uRegSize;
+uniform float uRegA;
 
 const float PI = 3.14159265;
 const vec3 OCEAN = vec3(0.027, 0.16, 0.25);
 const vec3 ATMOS = vec3(0.56, 0.77, 0.89);
+
+// Catmull-Rom reconstruction in nine taps. Zoomed into a market, one texel of the surface covers several screen pixels;
+// plain bilinear filtering shows that as a grid of diamonds ("pixelated"), this draws smooth, slightly crisper tone instead.
+vec3 cubic(sampler2D img, vec2 size, vec2 uv) {
+  vec2 sp = uv * size;
+  vec2 t1 = floor(sp - 0.5) + 0.5;
+  vec2 f = sp - t1;
+  vec2 w0 = f * (-0.5 + f * (1.0 - 0.5 * f));
+  vec2 w1 = 1.0 + f * f * (-2.5 + 1.5 * f);
+  vec2 w2 = f * (0.5 + f * (2.0 - 1.5 * f));
+  vec2 w3 = f * f * (-0.5 + 0.5 * f);
+  vec2 w12 = w1 + w2;
+  vec2 t0 = (t1 - 1.0) / size;
+  vec2 t3 = (t1 + 2.0) / size;
+  vec2 t12 = (t1 + w2 / w12) / size;
+  vec3 c = texture2D(img, vec2(t0.x, t0.y)).rgb * w0.x * w0.y;
+  c += texture2D(img, vec2(t12.x, t0.y)).rgb * w12.x * w0.y;
+  c += texture2D(img, vec2(t3.x, t0.y)).rgb * w3.x * w0.y;
+  c += texture2D(img, vec2(t0.x, t12.y)).rgb * w0.x * w12.y;
+  c += texture2D(img, vec2(t12.x, t12.y)).rgb * w12.x * w12.y;
+  c += texture2D(img, vec2(t3.x, t12.y)).rgb * w3.x * w12.y;
+  c += texture2D(img, vec2(t0.x, t3.y)).rgb * w0.x * w3.y;
+  c += texture2D(img, vec2(t12.x, t3.y)).rgb * w12.x * w3.y;
+  c += texture2D(img, vec2(t3.x, t3.y)).rgb * w3.x * w3.y;
+  return clamp(c, 0.0, 1.0);
+}
 
 void main() {
   vec2 frag = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
@@ -93,7 +137,16 @@ void main() {
   float phi = asin(clamp(n.y * cp + z * sp, -1.0, 1.0));
   float dl = atan(n.x, z * cp - n.y * sp);
   float lam = uRot.y + dl;
-  vec3 tex = texture2D(uTex, vec2((lam + PI) / (2.0 * PI), (PI * 0.5 - phi) / PI)).rgb;
+  vec2 uv = vec2((lam + PI) / (2.0 * PI), (PI * 0.5 - phi) / PI);
+  vec3 tex = uCubic > 0.5 ? cubic(uTex, uTexSize, uv) : texture2D(uTex, uv).rgb;
+  // the open market's own, sharper surface: laid over the globe's inside its box, feathered out towards the box's edges
+  if (uRegA > 0.0) {
+    float lw = mod(lam + PI, 2.0 * PI) - PI;
+    vec2 ruv = vec2((lw - uRegBox.x) / (uRegBox.y - uRegBox.x), (uRegBox.z - phi) / (uRegBox.z - uRegBox.w));
+    vec2 edge = min(ruv, 1.0 - ruv);
+    float inBox = smoothstep(0.0, 0.06, edge.x) * smoothstep(0.0, 0.06, edge.y);
+    if (inBox > 0.0) tex = mix(tex, cubic(uReg, uRegSize, ruv), inBox * uRegA);
+  }
   vec3 c = mix(OCEAN, tex, uTexA);
 
   // surface develops outwards from Cairo during the intro
@@ -170,6 +223,11 @@ export function createEarthRenderer(canvas: HTMLCanvasElement, light: [number, n
     texA: u('uTexA'),
     light: u('uLight'),
     cairo: u('uCairo'),
+    texSize: u('uTexSize'),
+    cubic: u('uCubic'),
+    regBox: u('uRegBox'),
+    regSize: u('uRegSize'),
+    regA: u('uRegA'),
   }
   gl.uniform3f(U.light, light[0], light[1], light[2])
   const [cLat, cLng] = [cairo[0] * RAD, cairo[1] * RAD]
@@ -185,6 +243,21 @@ export function createEarthRenderer(canvas: HTMLCanvasElement, light: [number, n
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
   gl.uniform1i(u('uTex'), 0)
 
+  // the regional surface, on the second unit: one opaque texel until a market is opened.
+  // Its size is not a power of two, so it is clamped and never mipmapped — it is only ever drawn magnified.
+  const reg = gl.createTexture()
+  gl.activeTexture(gl.TEXTURE1)
+  gl.bindTexture(gl.TEXTURE_2D, reg)
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array([7, 41, 64]))
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+  gl.uniform1i(u('uReg'), 1)
+  gl.activeTexture(gl.TEXTURE0)
+  gl.bindTexture(gl.TEXTURE_2D, tex)
+  let hasRegion = false
+
   const aniso =
     gl.getExtension('EXT_texture_filter_anisotropic') ||
     gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic') ||
@@ -195,6 +268,8 @@ export function createEarthRenderer(canvas: HTMLCanvasElement, light: [number, n
 
   const maxTexture = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number
   let texW = 0
+  /** whether the surface is currently drawn through the nine-tap filter (zoomed in) or the mipmapped one (whole globe) */
+  let cubic = false
 
   return {
     maxTexture,
@@ -206,8 +281,21 @@ export function createEarthRenderer(canvas: HTMLCanvasElement, light: [number, n
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img)
       // power-of-two source (2048 / 4096 × half) → mipmaps keep the turning globe shimmer-free
       gl.generateMipmap(gl.TEXTURE_2D)
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, cubic ? gl.LINEAR : gl.LINEAR_MIPMAP_LINEAR)
       if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
+      gl.uniform2f(U.texSize, w, w / 2)
+    },
+    setRegion(img, w, h, box) {
+      if (!gl || Math.max(w, h) > maxTexture) return
+      gl.activeTexture(gl.TEXTURE1)
+      gl.bindTexture(gl.TEXTURE_2D, reg)
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img)
+      gl.activeTexture(gl.TEXTURE0)
+      gl.bindTexture(gl.TEXTURE_2D, tex)
+      gl.uniform4f(U.regBox, box.lon0 * RAD, box.lon1 * RAD, box.lat1 * RAD, box.lat0 * RAD)
+      gl.uniform2f(U.regSize, w, h)
+      hasRegion = true
     },
     draw(f) {
       if (!gl) return
@@ -234,6 +322,17 @@ export function createEarthRenderer(canvas: HTMLCanvasElement, light: [number, n
       gl.uniform1f(U.reveal, f.reveal)
       gl.uniform1f(U.round, f.round)
       gl.uniform1f(U.texA, f.texAlpha)
+      // Zoomed into a market the surface is magnified, so it goes through the nine-tap filter. That filter picks its own
+      // texels, which would mislead the GPU's choice of mipmap along every texel edge — so mipmaps are off while it is on
+      // (a magnified texture has no use for them), and back on for the whole, turning globe.
+      const wantCubic = texW > 0 && f.round < 0.5
+      if (wantCubic !== cubic) {
+        cubic = wantCubic
+        gl.bindTexture(gl.TEXTURE_2D, tex)
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, cubic ? gl.LINEAR : gl.LINEAR_MIPMAP_LINEAR)
+      }
+      gl.uniform1f(U.cubic, cubic ? 1 : 0)
+      gl.uniform1f(U.regA, hasRegion ? f.regAlpha : 0)
       gl.enable(gl.BLEND)
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
@@ -243,6 +342,7 @@ export function createEarthRenderer(canvas: HTMLCanvasElement, light: [number, n
       // remounts onto the same <canvas>, and a lost context there can never draw again
       if (gl && !gl.isContextLost()) {
         gl.deleteTexture(tex)
+        gl.deleteTexture(reg)
         gl.deleteBuffer(buf)
         gl.deleteProgram(prog)
       }

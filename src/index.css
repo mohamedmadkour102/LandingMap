@@ -919,39 +919,39 @@ button {
   .iti-reach-copy {
     padding-block: 0;
   }
-  /* Half and half: the photograph has one half of the stage and has gone out into the navy by the middle of it,
-     so the words, which have the other half, never stand on the picture.
+  /* The photograph has a little under three fifths of the stage and has gone out into the navy by the end of it;
+     the words have the five columns beyond, so they never stand on the picture.
      The plate leaves the grid: it is pinned to its edge of the screen and reaches a little past its own band. */
   .iti-reach-plate {
     position: absolute;
     height: auto;
     max-height: none;
-    width: 50%;
+    width: 57%;
   }
   /* first band — the ship at its berth: in from the near edge, out towards the Vision.
-     The ship lies along the frame, so the photograph is shown smaller than its plate (seven tenths of its height):
+     The ship lies along the frame, so the photograph is shown smaller than its plate (three quarters of its height):
      the whole length of the ship is in view, and the sea above and below goes out into the navy. */
   .iti-reach-plate.is-start {
     top: -2%;
     bottom: -12%;
     inset-inline-start: 0;
     -webkit-mask-image:
-      linear-gradient(to right, #000 calc(var(--rv) * 64%), transparent calc(var(--rv) * 100%)),
-      linear-gradient(to bottom, transparent 16%, #000 33%, #000 67%, transparent 84%);
+      linear-gradient(to right, #000 calc(var(--rv) * 66%), transparent calc(var(--rv) * 100%)),
+      linear-gradient(to bottom, transparent 13%, #000 30%, #000 70%, transparent 87%);
     -webkit-mask-composite: source-in;
     mask-image:
-      linear-gradient(to right, #000 calc(var(--rv) * 64%), transparent calc(var(--rv) * 100%)),
-      linear-gradient(to bottom, transparent 16%, #000 33%, #000 67%, transparent 84%);
+      linear-gradient(to right, #000 calc(var(--rv) * 66%), transparent calc(var(--rv) * 100%)),
+      linear-gradient(to bottom, transparent 13%, #000 30%, #000 70%, transparent 87%);
     mask-composite: intersect;
   }
   .iti-reach-plate.is-start .iti-reach-art {
     position: absolute;
-    inset: 15% 0;
+    inset: 12% 0;
     width: auto;
     height: auto;
   }
   .iti-reach-plate.is-start img {
-    object-position: 20% 50%;
+    object-position: 30% 50%;
   }
   /* second band — the plant at dusk: in from the far edge, out towards the Mission; the tower stands in the part that stays whole */
   .iti-reach-plate.is-end {
@@ -959,11 +959,11 @@ button {
     bottom: -2%;
     inset-inline-end: 0;
     -webkit-mask-image:
-      linear-gradient(to left, #000 calc(var(--rv) * 56%), transparent calc(var(--rv) * 100%)),
+      linear-gradient(to left, #000 calc(var(--rv) * 62%), transparent calc(var(--rv) * 100%)),
       linear-gradient(to bottom, transparent 3%, #000 26%, #000 76%, transparent 97%);
     -webkit-mask-composite: source-in;
     mask-image:
-      linear-gradient(to left, #000 calc(var(--rv) * 56%), transparent calc(var(--rv) * 100%)),
+      linear-gradient(to left, #000 calc(var(--rv) * 62%), transparent calc(var(--rv) * 100%)),
       linear-gradient(to bottom, transparent 3%, #000 26%, #000 76%, transparent 97%);
     mask-composite: intersect;
   }
@@ -1365,7 +1365,7 @@ button {
   object-position: 34% 50%;
 }
 .iti-story-shot.is-terminal img {
-  object-position: 57% 50%;
+  object-position: 46% 50%;
 }
 /* the soft-edged wipe the port comes through: it crosses the frame against the reading direction, a little off vertical */
 .iti-story-wipe {
@@ -1413,7 +1413,7 @@ button {
 .iti-story-scene {
   position: relative;
 }
-.iti-story-scene.is-vision {
+.iti-story-scene + .iti-story-scene {
   margin-top: 1rem;
 }
 @media (max-width: 1023px) {
@@ -1422,6 +1422,12 @@ button {
     inset: auto;
     height: clamp(17rem, 50svh, 29rem);
     margin-top: 0.5rem;
+  }
+  /* the ship lies along its photograph: a wide, shorter frame keeps the whole of it in view */
+  .iti-story.is-flat .iti-story-scene.is-vision .iti-story-plane {
+    height: auto;
+    aspect-ratio: 16 / 10;
+    max-height: 29rem;
   }
   .iti-story.is-flat .iti-story-veil {
     display: none;
@@ -1456,16 +1462,17 @@ button {
   .iti-story-shot.is-works img {
     object-position: 22% 50%;
   }
-  /* the port runs out past the far edge; its open water is left on the reading side for the Vision */
+  /* the ship at its berth: a wide band across the far three quarters of the stage, the whole ship in view,
+     the sea above and below it going out into the navy; the reading side is left clear for the Vision */
   .iti-story-shot.is-terminal {
-    inset: 0 -12vw 0 14vw;
-    -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgb(0 0 0 / 0.45) 12%, #000 30%), linear-gradient(180deg, transparent 0%, #000 13%, #000 88%, transparent 100%);
+    inset: 18svh -2vw 18svh 38vw;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 12%), linear-gradient(180deg, transparent 0%, #000 22%, #000 78%, transparent 100%);
     -webkit-mask-composite: source-in;
-    mask-image: linear-gradient(90deg, transparent 0%, rgb(0 0 0 / 0.45) 12%, #000 30%), linear-gradient(180deg, transparent 0%, #000 13%, #000 88%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 12%), linear-gradient(180deg, transparent 0%, #000 22%, #000 78%, transparent 100%);
     mask-composite: intersect;
   }
   .iti-story-shot.is-terminal img {
-    object-position: 0% 50%;
+    object-position: 30% 50%;
   }
   .iti-story.is-flat {
     padding-top: 0;

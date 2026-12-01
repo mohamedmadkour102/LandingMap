@@ -249,6 +249,7 @@ function PurposeLight({ lang }: { lang: Lang }) {
 /* Chosen by the client on 2026-11-30 with the Vision first. Revised on 2026-12-01: the photographs are the ship at its     */
 /* berth (Vision) and the cement plant at dusk (Mission); each takes half of the stage and ends before the words begin;    */
 /* the statements carry no numbers; and each band is about two thirds of a screen tall instead of nearly a whole one.      */
+/* 2026-12-02: the photograph's share was raised again, to a little under three fifths of the stage.                       */
 /* Nothing is pinned. The page scrolls normally; what the scroll drives is small and in step: each photograph comes in     */
 /* from its own edge and settles, drifting a little slower than the page, while its statement fills word by word.          */
 /* A single copper line leaves the Vision, crosses the stage and arrives at the Mission.                                   */
@@ -333,10 +334,10 @@ function PurposeReach({ lang }: { lang: Lang }) {
 
       {/* ---- Vision: the ship at its berth running off the near edge, the statement on the far side ---- */}
       <div ref={vision.ref} className="iti-reach-band">
-        <ReachPlate k="purpose-berth" side="start" sizes="(min-width: 1024px) 70vw, 112vw" enter={vision.enter} pass={vision.pass} still={still} />
+        <ReachPlate k="purpose-berth" side="start" sizes="(min-width: 1024px) 64vw, 112vw" enter={vision.enter} pass={vision.pass} still={still} />
         <div className="iti-reach-grid">
-          <div className="max-lg:hidden lg:col-span-6" aria-hidden />
-          <div className="iti-reach-copy lg:col-span-6">
+          <div className="max-lg:hidden lg:col-span-7" aria-hidden />
+          <div className="iti-reach-copy lg:col-span-5">
             <div className="max-lg:hidden flex-1" />
             <ReachCopy lang={lang} which="vision" enter={vision.enter} still={still} />
             <div className="relative flex-1 max-lg:hidden" aria-hidden>
@@ -348,13 +349,13 @@ function PurposeReach({ lang }: { lang: Lang }) {
 
       {/* ---- Mission: the statement at the reading edge, the plant at dusk running off the far edge ---- */}
       <div ref={mission.ref} className="iti-reach-band is-second">
-        <ReachPlate k="purpose-works" side="end" sizes="(min-width: 1024px) 88vw, 112vw" enter={mission.enter} pass={mission.pass} still={still} />
+        <ReachPlate k="purpose-works" side="end" sizes="(min-width: 1024px) 92vw, 112vw" enter={mission.enter} pass={mission.pass} still={still} />
         <div className="iti-reach-grid">
           {/* the line comes back across the stage along the seam between the two, from the Vision's column to the Mission's */}
-          <div className="relative max-lg:hidden lg:col-span-6 lg:col-start-1 lg:row-start-1" aria-hidden>
+          <div className="relative max-lg:hidden lg:col-span-7 lg:col-start-1 lg:row-start-1" aria-hidden>
             <motion.span className="iti-reach-line absolute start-[7px] -end-[calc(2rem+8px)] top-0 h-px origin-right rtl:origin-left" style={line(across, 'scaleX')} />
           </div>
-          <div className="iti-reach-copy lg:col-span-6 lg:col-start-1 lg:row-start-1">
+          <div className="iti-reach-copy lg:col-span-5 lg:col-start-1 lg:row-start-1">
             <div className="relative flex-1 max-lg:hidden" aria-hidden>
               <motion.span className="iti-reach-line absolute start-[7px] top-0 bottom-10 w-px origin-top" style={line(arrive, 'scaleY')} />
             </div>
@@ -412,6 +413,7 @@ function SpanCopy({
   p,
   beats,
   still,
+  numbered = true,
 }: {
   lang: Lang
   which: 'mission' | 'vision'
@@ -419,6 +421,8 @@ function SpanCopy({
   /** when the label, the statement and the supporting line arrive, as shares of the held scroll */
   beats: { label: Range; words: Range; body: Range }
   still: boolean
+  /** 01 / 02 before the label; without it the label carries the section's usual copper rule */
+  numbered?: boolean
 }) {
   const s = COPY[which]
   const labelOpacity = useTransform(p, beats.label, [0, 1])
@@ -427,9 +431,13 @@ function SpanCopy({
   const bodyY = useTransform(p, beats.body, [14, 0])
   return (
     <>
-      <motion.h2 className="iti-eyebrow iti-eyebrow-light iti-purpose-eyebrow" style={still ? undefined : { opacity: labelOpacity, y: labelY }}>
-        <span dir="ltr">{which === 'mission' ? '01' : '02'}</span>
-        <span aria-hidden className="h-px w-6 bg-white/30" />
+      <motion.h2 className={`iti-eyebrow iti-eyebrow-light ${numbered ? 'iti-purpose-eyebrow' : ''}`} style={still ? undefined : { opacity: labelOpacity, y: labelY }}>
+        {numbered && (
+          <>
+            <span dir="ltr">{which === 'mission' ? '01' : '02'}</span>
+            <span aria-hidden className="h-px w-6 bg-white/30" />
+          </>
+        )}
         {s.eyebrow[lang]}
       </motion.h2>
       <div className="mt-7">
@@ -629,18 +637,19 @@ function PurposePrecision({ lang }: { lang: Lang }) {
 }
 
 /* ---------- Version 17 — One Continuous Industrial Story ---------- */
-/* One held frame, two shots, cut like a film. It opens on the plant at dusk, standing in the far two thirds of the      */
-/* frame with the Mission set against the navy beside it. As the page is scrolled the camera keeps pushing in and        */
-/* begins to travel; a soft-edged wipe crosses the frame in the same direction and the port comes through it, pulling    */
-/* back until it runs edge to edge. The Vision is set where the Mission stood, on the open water.                        */
-/* Both photographs share the same hour — blue sky, sodium light — which is what lets one dissolve into the other.       */
+/* One held frame, two shots, cut like a film. It opens on the ship at its berth, lying across the far side of the       */
+/* frame, with the Vision set against the navy beside it. As the page is scrolled the camera keeps pushing in and        */
+/* begins to travel; a soft-edged wipe crosses the frame in the same direction and the plant at dusk comes through it,   */
+/* standing in the far two thirds of the frame. The Mission is set where the Vision stood.                               */
 /* The scroll is the only clock: nothing plays on its own, and the frame is held for little more than one screen.        */
 /* Below desktop width, and for anyone who asks for reduced motion, nothing is held: the two statements are set one      */
 /* under the other, each with its photograph.                                                                            */
+/* 2026-12-02, at the client's request: the photographs are the two chosen for version 14 (the ship in place of the port */
+/* at night), the statements carry no numbers, and the Vision comes first — the film used to run plant, then port.       */
 
 const STORY_SHOTS = {
   works: { k: 'purpose-works', sizes: '(min-width: 1024px) 82vw, 190vw' },
-  terminal: { k: 'purpose-terminal', sizes: '(min-width: 1024px) 100vw, 200vw' },
+  terminal: { k: 'purpose-berth', sizes: '(min-width: 1024px) 80vw, 190vw' },
 } as const
 
 function useMatch(query: string) {
@@ -672,7 +681,7 @@ const STORY_SET = { label: [0, 1], words: [0, 1], body: [0, 1] }
 /** the film: desktop, motion allowed */
 function StoryFilm({ lang }: { lang: Lang }) {
   const { ref, p } = usePinned()
-  // the opening shot and the Mission come up while the frame is still scrolling into place, so it never arrives empty
+  // the opening shot and the Vision come up while the frame is still scrolling into place, so it never arrives empty
   const { scrollYProgress: arrive } = useScroll({ target: ref, offset: ['start 0.85', 'start 0.1'] })
   // one eased reading of the scroll drives picture and type alike, so they cannot drift apart
   const film = useSpring(p, { stiffness: 140, damping: 32, mass: 0.5 })
@@ -683,43 +692,43 @@ function StoryFilm({ lang }: { lang: Lang }) {
     plane.current?.style.setProperty('--wipe', wipe.get().toFixed(4))
   }, [wipe])
 
-  // the plant: a slow push-in from the moment it appears, then the camera starts to travel
-  const worksIn = useTransform(arrive, [0.05, 0.7], [0, 1])
-  const worksOut = useTransform(film, [0.46, 0.62], [1, 0])
-  const worksOpacity = useTransform([worksIn, worksOut], ([a, b]: number[]) => Math.min(a, b))
-  const worksScale = useTransform([arrive, film], ([a, f]: number[]) => 1 + 0.035 * a + 0.085 * Math.min(1, f / 0.62))
-  const worksX = useTransform(film, [0.28, 0.62], ['0%', '-4%'])
-  const worksY = useTransform(arrive, [0, 1], ['3%', '0%'])
-  // the port: arrives still travelling the same way, and keeps pulling back to the end
-  const portX = useTransform(film, [0.28, 0.72], ['5%', '0%'])
-  const portScale = useTransform(film, [0.28, 1], [1.13, 1.02])
-  // the words sit nearer than the picture: they drift a little on their own, and the Mission leaves ahead of the wipe
-  const missionOpacity = useTransform(film, [0.34, 0.44], [1, 0])
-  const missionY = useTransform(film, [0, 0.34, 0.44], [0, -10, -34])
+  // the ship: a slow push-in from the moment it appears, then the camera starts to travel
+  const shipIn = useTransform(arrive, [0.05, 0.7], [0, 1])
+  const shipOut = useTransform(film, [0.46, 0.62], [1, 0])
+  const shipOpacity = useTransform([shipIn, shipOut], ([a, b]: number[]) => Math.min(a, b))
+  const shipScale = useTransform([arrive, film], ([a, f]: number[]) => 1 + 0.03 * a + 0.07 * Math.min(1, f / 0.62))
+  const shipX = useTransform(film, [0.28, 0.62], ['0%', '-4%'])
+  const shipY = useTransform(arrive, [0, 1], ['3%', '0%'])
+  // the plant: arrives still travelling the same way, and keeps pulling back to the end
+  const plantX = useTransform(film, [0.28, 0.72], ['5%', '0%'])
+  const plantScale = useTransform(film, [0.28, 1], [1.13, 1.02])
+  // the words sit nearer than the picture: they drift a little on their own, and the Vision leaves ahead of the wipe
+  const visionOpacity = useTransform(film, [0.34, 0.44], [1, 0])
+  const visionY = useTransform(film, [0, 0.34, 0.44], [0, -10, -34])
   const reelA = useTransform(film, [0, 0.45], [0, 1])
   const reelB = useTransform(film, [0.45, 0.96], [0, 1])
 
   return (
-    <section id="vision" ref={ref} className="iti-story-track relative h-[240svh] text-white" aria-label={`${COPY.mission.eyebrow[lang]} · ${COPY.vision.eyebrow[lang]}`}>
+    <section id="vision" ref={ref} className="iti-story-track relative h-[240svh] text-white" aria-label={`${COPY.vision.eyebrow[lang]} · ${COPY.mission.eyebrow[lang]}`}>
       <div className="iti-story sticky top-0 isolate h-[100svh] overflow-hidden">
         <div className="iti-purpose-seam absolute inset-x-0 top-0 z-10 h-28" />
 
         {/* ---- the picture plane: laid out for a left-to-right page and mirrored whole for Arabic ---- */}
         <div ref={plane} className="iti-story-plane" aria-hidden>
-          <StoryShot which="works" style={{ opacity: worksOpacity }} cam={{ scale: worksScale, x: worksX, y: worksY }} />
+          <StoryShot which="terminal" style={{ opacity: shipOpacity }} cam={{ scale: shipScale, x: shipX, y: shipY }} />
           <div className="iti-story-wipe">
-            <StoryShot which="terminal" cam={{ scale: portScale, x: portX }} />
+            <StoryShot which="works" cam={{ scale: plantScale, x: plantX }} />
           </div>
           <div className="iti-story-veil" />
         </div>
 
-        {/* ---- the words: one place in the frame, the Vision taking over where the Mission stood ---- */}
+        {/* ---- the words: one place in the frame, the Mission taking over where the Vision stood ---- */}
         <div className="iti-story-grid h-full">
-          <motion.div className="iti-story-copy" style={{ opacity: missionOpacity, y: missionY }}>
-            <SpanCopy lang={lang} which="mission" p={arrive} beats={{ label: [0.36, 0.56], words: [0.46, 0.94], body: [0.84, 1] }} still={false} />
+          <motion.div className="iti-story-copy" style={{ opacity: visionOpacity, y: visionY }}>
+            <SpanCopy numbered={false} lang={lang} which="vision" p={arrive} beats={{ label: [0.36, 0.56], words: [0.46, 0.94], body: [0.84, 1] }} still={false} />
           </motion.div>
           <div className="iti-story-copy">
-            <SpanCopy lang={lang} which="vision" p={film} beats={{ label: [0.52, 0.6], words: [0.56, 0.78], body: [0.74, 0.84] }} still={false} />
+            <SpanCopy numbered={false} lang={lang} which="mission" p={film} beats={{ label: [0.52, 0.6], words: [0.56, 0.78], body: [0.74, 0.84] }} still={false} />
           </div>
           {/* where we are in the film: two short hairlines, the copper filling as it plays */}
           <div className="iti-story-reel" aria-hidden>
@@ -736,14 +745,17 @@ function StoryFilm({ lang }: { lang: Lang }) {
   )
 }
 
+/** the order the two statements are told in, in this version: the Vision first */
+const STORY_ORDER = ['vision', 'mission'] as const
+
 /** the same story with nothing held: phones, tablets, short windows and reduced motion */
 function StoryFlat({ lang, still }: { lang: Lang; still: boolean }) {
   const p = useMotionValue(1)
   return (
-    <section id="vision" className="iti-story is-flat relative isolate overflow-hidden text-white" aria-label={`${COPY.mission.eyebrow[lang]} · ${COPY.vision.eyebrow[lang]}`}>
+    <section id="vision" className="iti-story is-flat relative isolate overflow-hidden text-white" aria-label={`${COPY.vision.eyebrow[lang]} · ${COPY.mission.eyebrow[lang]}`}>
       <div className="iti-purpose-seam absolute inset-x-0 top-0 z-10 h-28" />
-      {PAIR.map((which) => {
-        const copy = <SpanCopy lang={lang} which={which} p={p} beats={STORY_SET} still />
+      {STORY_ORDER.map((which) => {
+        const copy = <SpanCopy numbered={false} lang={lang} which={which} p={p} beats={STORY_SET} still />
         return (
           <div key={which} className={`iti-story-scene is-${which}`}>
             <div className="iti-story-grid">{still ? <div className="iti-story-copy">{copy}</div> : <Reveal className="iti-story-copy">{copy}</Reveal>}</div>

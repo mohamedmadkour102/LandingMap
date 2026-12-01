@@ -11,7 +11,8 @@ const ICON_ROOF =
 const ICON_PILLAR_R = '658.66 400.64 658.66 570.89 658.66 719.65 790.14 635.73 790.14 414.17 790.14 400.64 658.66 400.64'
 const ICON_PILLAR_L = '131.79 400.64 131.79 414.17 131.79 635.74 263.26 719.71 263.26 570.9 263.26 400.64 131.79 400.64'
 
-const WORDMARK = [
+/** "ITI GROUP", in the same coordinates as the symbol above it */
+export const WORDMARK = [
   'M-.31,876.12h29.4v125.5H-.31v-125.5Z',
   'M87.54,903.2h-41.95v-27.07h112.76v27.07h-41.41v98.42h-29.4v-98.42Z',
   'M174.85,876.12h29.4v125.5h-29.4v-125.5Z',
@@ -147,3 +148,6 @@ export default function ItiLogo({
     </svg>
   )
 }
+
+/** The symbol's three shapes (roof, right pillar, left pillar) in the official vector's coordinates */
+export const ICON_SHAPES = [ICON_ROOF, ICON_PILLAR_R, ICON_PILLAR_L] as const

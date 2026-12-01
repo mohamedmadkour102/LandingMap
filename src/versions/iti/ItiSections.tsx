@@ -16,6 +16,7 @@ import {
 import { Reveal } from '../../components/Reveal'
 import { useCountUp } from '../../hooks/useCountUp'
 import ItiLogo from './ItiLogo'
+import AboutStructure from './AboutStructure'
 import { Picture } from './media'
 import { requestAsset } from './mapBus'
 import { EASE_IN_OUT, EASE_OUT, Magnetic, SplitReveal } from './fx'
@@ -282,31 +283,15 @@ const lineY: Variants = {
   },
 }
 
-/** The Group's full logo beside the headline: the official vertical lockup, flat, in its own two blues (guideline p.11) */
-function AboutLogo({ reduce, sectionRef }: { reduce: boolean; sectionRef: RefObject<HTMLElement | null> }) {
-  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ['start end', 'end start'] })
-  const drift = useTransform(scrollYProgress, [0, 0.5, 1], [18, 0, -18])
-  // below desktop the logo shares a row with the eyebrow, so it must not drift into the headline
-  const [wide] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches)
-  return (
-    <motion.div
-      className="pointer-events-none relative ms-auto -mb-5 aspect-[926/1004] h-28 sm:h-40 lg:absolute lg:end-10 lg:top-0 lg:mb-0 lg:h-[250px] xl:end-20 xl:h-[270px]"
-      style={reduce || !wide ? undefined : { y: drift }}
-      initial={reduce ? false : { opacity: 0, scale: 0.96 }}
-      whileInView={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.9, ease: EASE_OUT }}
-      viewport={{ once: true, margin: '-12% 0px' }}
-      aria-hidden
-    >
-      <ItiLogo tone="color" layout="vertical" descriptor={false} className="h-full w-full" />
-    </motion.div>
-  )
-}
-
 export function ItiAbout({ lang }: { lang: Lang }) {
   const t = COPY.about
   const reduce = !!useReducedMotion()
   const ref = useRef<HTMLElement | null>(null)
+  // desktop only: the logo leans very slightly against the cursor
+  const mx = useMotionValue(0)
+  const my = useMotionValue(0)
+  const px = useSpring(mx, { stiffness: 50, damping: 18 })
+  const py = useSpring(my, { stiffness: 50, damping: 18 })
   const anim = reduce ? false : 'hidden'
   // the figures count up again every time the plate comes back into view, scrolling down or up
   const statsRef = useRef<HTMLDListElement | null>(null)
@@ -317,11 +302,21 @@ export function ItiAbout({ lang }: { lang: Lang }) {
       id="about"
       ref={ref}
       className="iti-about relative overflow-hidden py-16 sm:py-[5.5rem]"
+      onPointerMove={(e) => {
+        if (reduce || e.pointerType !== 'mouse' || window.innerWidth < 1024) return
+        const r = e.currentTarget.getBoundingClientRect()
+        mx.set(((e.clientX - r.left) / r.width - 0.5) * -14)
+        my.set(((e.clientY - r.top) / r.height - 0.5) * -10)
+      }}
+      onPointerLeave={() => {
+        mx.set(0)
+        my.set(0)
+      }}
     >
       <div className="relative mx-auto max-w-[1400px] px-5 sm:px-8">
         {/* headline block; on desktop the logo lives beside it, sized to it, so it never reaches the figures */}
         <div className="relative lg:min-h-[270px] xl:min-h-[290px]">
-          <AboutLogo reduce={reduce} sectionRef={ref} />
+          <AboutStructure reduce={reduce} sectionRef={ref} px={px} py={py} />
           <div className="relative lg:max-w-[66%]">
             <Reveal>
               <p className="iti-eyebrow">{t.eyebrow[lang]}</p>
