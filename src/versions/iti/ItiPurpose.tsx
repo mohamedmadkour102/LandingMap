@@ -250,6 +250,8 @@ function PurposeLight({ lang }: { lang: Lang }) {
 /* berth (Vision) and the cement plant at dusk (Mission); each takes half of the stage and ends before the words begin;    */
 /* the statements carry no numbers; and each band is about two thirds of a screen tall instead of nearly a whole one.      */
 /* 2026-12-02: the photograph's share was raised again, to a little under three fifths of the stage.                       */
+/* 2026-12-03: three fifths for the photograph, two for the words, measured on the screen rather than on the page grid;   */
+/* and the ship is the client's own re-framing of it: bow up beside its pier, open sea on the near side.                  */
 /* Nothing is pinned. The page scrolls normally; what the scroll drives is small and in step: each photograph comes in     */
 /* from its own edge and settles, drifting a little slower than the page, while its statement fills word by word.          */
 /* A single copper line leaves the Vision, crosses the stage and arrives at the Mission.                                   */
@@ -334,10 +336,9 @@ function PurposeReach({ lang }: { lang: Lang }) {
 
       {/* ---- Vision: the ship at its berth running off the near edge, the statement on the far side ---- */}
       <div ref={vision.ref} className="iti-reach-band">
-        <ReachPlate k="purpose-berth" side="start" sizes="(min-width: 1024px) 64vw, 112vw" enter={vision.enter} pass={vision.pass} still={still} />
+        <ReachPlate k="purpose-ship" side="start" sizes="(min-width: 1024px) 84vw, 136vw" enter={vision.enter} pass={vision.pass} still={still} />
         <div className="iti-reach-grid">
-          <div className="max-lg:hidden lg:col-span-7" aria-hidden />
-          <div className="iti-reach-copy lg:col-span-5">
+          <div className="iti-reach-copy is-far">
             <div className="max-lg:hidden flex-1" />
             <ReachCopy lang={lang} which="vision" enter={vision.enter} still={still} />
             <div className="relative flex-1 max-lg:hidden" aria-hidden>
@@ -349,13 +350,11 @@ function PurposeReach({ lang }: { lang: Lang }) {
 
       {/* ---- Mission: the statement at the reading edge, the plant at dusk running off the far edge ---- */}
       <div ref={mission.ref} className="iti-reach-band is-second">
-        <ReachPlate k="purpose-works" side="end" sizes="(min-width: 1024px) 92vw, 112vw" enter={mission.enter} pass={mission.pass} still={still} />
+        <ReachPlate k="purpose-works" side="end" sizes="(min-width: 1024px) 96vw, 112vw" enter={mission.enter} pass={mission.pass} still={still} />
         <div className="iti-reach-grid">
           {/* the line comes back across the stage along the seam between the two, from the Vision's column to the Mission's */}
-          <div className="relative max-lg:hidden lg:col-span-7 lg:col-start-1 lg:row-start-1" aria-hidden>
-            <motion.span className="iti-reach-line absolute start-[7px] -end-[calc(2rem+8px)] top-0 h-px origin-right rtl:origin-left" style={line(across, 'scaleX')} />
-          </div>
-          <div className="iti-reach-copy lg:col-span-5 lg:col-start-1 lg:row-start-1">
+          <motion.span className="iti-reach-line iti-reach-across max-lg:hidden origin-right rtl:origin-left" style={line(across, 'scaleX')} aria-hidden />
+          <div className="iti-reach-copy is-near">
             <div className="relative flex-1 max-lg:hidden" aria-hidden>
               <motion.span className="iti-reach-line absolute start-[7px] top-0 bottom-10 w-px origin-top" style={line(arrive, 'scaleY')} />
             </div>
@@ -637,7 +636,7 @@ function PurposePrecision({ lang }: { lang: Lang }) {
 }
 
 /* ---------- Version 17 — One Continuous Industrial Story ---------- */
-/* One held frame, two shots, cut like a film. It opens on the ship at its berth, lying across the far side of the       */
+/* One held frame, two shots, cut like a film. It opens on the ship at its berth, standing in the far side of the        */
 /* frame, with the Vision set against the navy beside it. As the page is scrolled the camera keeps pushing in and        */
 /* begins to travel; a soft-edged wipe crosses the frame in the same direction and the plant at dusk comes through it,   */
 /* standing in the far two thirds of the frame. The Mission is set where the Vision stood.                               */
@@ -646,10 +645,12 @@ function PurposePrecision({ lang }: { lang: Lang }) {
 /* under the other, each with its photograph.                                                                            */
 /* 2026-12-02, at the client's request: the photographs are the two chosen for version 14 (the ship in place of the port */
 /* at night), the statements carry no numbers, and the Vision comes first — the film used to run plant, then port.       */
+/* 2026-12-03: the ship is the client's re-framing of it (bow up, open sea on the near side) and fills the frame as the   */
+/* plant does: the Vision is set on the open water, the ship stands in the far third.                                    */
 
 const STORY_SHOTS = {
   works: { k: 'purpose-works', sizes: '(min-width: 1024px) 82vw, 190vw' },
-  terminal: { k: 'purpose-berth', sizes: '(min-width: 1024px) 80vw, 190vw' },
+  terminal: { k: 'purpose-ship', sizes: '(min-width: 1024px) 114vw, 150vw' },
 } as const
 
 function useMatch(query: string) {

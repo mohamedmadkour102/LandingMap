@@ -50,6 +50,8 @@ export interface EarthRenderer {
   /** a sharper picture of one part of the Earth (see scripts/build-earth-regions.mjs), drawn over the globe's own there */
   setRegion(img: TexImageSource, w: number, h: number, box: EarthBox): void
   maxTexture: number
+  /** set once a frame has been drawn and read back empty: the GPU took every call and still drew nothing */
+  readonly broken?: boolean
   dispose(): void
 }
 
@@ -183,13 +185,26 @@ function compile(gl: WebGLRenderingContext, type: number, src: string) {
 }
 
 export function createEarthRenderer(canvas: HTMLCanvasElement, light: [number, number, number], cairo: [number, number]): EarthRenderer | null {
+  // Browsers name the same thing differently, and a few only hand out the newer context; the shader is written in the
+  // older language, which every one of them accepts.
   let gl: WebGLRenderingContext | null = null
-  try {
-    gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false }) as WebGLRenderingContext | null
-  } catch {
-    gl = null
+  for (const kind of ['webgl', 'experimental-webgl', 'webgl2']) {
+    try {
+      gl = canvas.getContext(kind, { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false }) as WebGLRenderingContext | null
+    } catch {
+      gl = null
+    }
+    if (gl) break
   }
   if (!gl || gl.isContextLost()) return null
+  // The projection needs more precision than some older phone GPUs give a fragment shader: there the surface would
+  // come out in blocks, so they are left to the canvas renderer (earth2D.ts) instead.
+  try {
+    const hp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT)
+    if (hp && hp.precision === 0) return null
+  } catch {
+    /* no answer: carry on */
+  }
 
   let prog: WebGLProgram
   try {
@@ -270,9 +285,15 @@ export function createEarthRenderer(canvas: HTMLCanvasElement, light: [number, n
   let texW = 0
   /** whether the surface is currently drawn through the nine-tap filter (zoomed in) or the mipmapped one (whole globe) */
   let cubic = false
+  /** one frame is read back, once: a driver that accepts every call and draws nothing is found out here */
+  let checked = false
+  let broken = false
 
   return {
     maxTexture,
+    get broken() {
+      return broken
+    },
     setTexture(img, w) {
       if (!gl || w <= texW) return
       texW = w
@@ -336,6 +357,21 @@ export function createEarthRenderer(canvas: HTMLCanvasElement, light: [number, n
       gl.enable(gl.BLEND)
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+      if (!checked) {
+        // the middle of the globe is opaque in every frame, whatever has loaded
+        const px = Math.round((v.tx + padX) * unit)
+        const py = Math.round(ch - (v.ty + padY) * unit)
+        if (px >= 0 && py >= 0 && px < cw && py < ch) {
+          checked = true
+          try {
+            const o = new Uint8Array(4)
+            gl.readPixels(px, py, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, o)
+            broken = o[3] < 128
+          } catch {
+            /* a browser that refuses the read-back is not thereby broken */
+          }
+        }
+      }
     },
     dispose() {
       // free this renderer's GPU objects but keep the context alive: React (StrictMode, HMR)

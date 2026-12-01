@@ -72,6 +72,8 @@ const PHOTOS = {
   // Vision & Mission, version 17 — two photographs supplied by the client on 2026-11-25 (a cement plant at dusk, a container port at night)
   'purpose-works': `${LEGACY}/purpose-works.jpg`,
   'purpose-terminal': `${LEGACY}/purpose-terminal.jpg`,
+  // Vision & Mission, versions 14 and 17 — the ship at its berth again, re-framed by the client on 2026-12-03 (bow up, open sea beside it)
+  'purpose-ship': `${LEGACY}/purpose-ship.webp`,
 
   // Still illustrative — no client photography supplied yet
   cimpor: `${LEGACY}/hero.jpg`,
@@ -94,7 +96,7 @@ const LOGOS = {
 
 /** Photographs shown large and asked to be as sharp as possible (Vision & Mission, 2026-12-01): encoded at a much higher
  *  quality, and always with a copy at the source's full width, however close that is to the step below it. */
-const BEST = new Set(['purpose-works', 'purpose-berth'])
+const BEST = new Set(['purpose-works', 'purpose-berth', 'purpose-ship'])
 
 const fresh = (src, out) => fs.existsSync(out) && fs.statSync(out).mtimeMs >= fs.statSync(src).mtimeMs
 

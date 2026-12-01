@@ -12,6 +12,7 @@ import { Picture, earthUrl, photoUrl } from './media'
 import earthFirst from './earth-512.webp?inline'
 import { onAssetRequest, takePendingAsset } from './mapBus'
 import { createEarthRenderer, type EarthBox, type EarthRenderer } from './earthGL'
+import { createEarthRenderer2D } from './earth2D'
 import earthRegions from './earthRegions.json'
 import {
   ASSETS,
@@ -232,6 +233,18 @@ function formatCoord(lat: number, lng: number) {
   return `${Math.abs(lat).toFixed(2)}° ${ns}  ·  ${Math.abs(lng).toFixed(2)}° ${ew}`
 }
 
+/** Resolves once a picture can be drawn. decode() is the quick way, but some browsers reject it for a large image that
+ *  then loads perfectly well — and the globe stayed bare there — so a refusal falls back to the plain load event. */
+function pictureReady(img: HTMLImageElement) {
+  const loaded = () =>
+    new Promise<void>((ok, no) => {
+      if (img.complete) return img.naturalWidth > 0 ? ok() : no(new Error('image'))
+      img.addEventListener('load', () => ok(), { once: true })
+      img.addEventListener('error', () => no(new Error('image')), { once: true })
+    })
+  return typeof img.decode === 'function' ? img.decode().catch(loaded) : loaded()
+}
+
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v))
 
 /* ------------------------------------------------------------------ */
@@ -352,6 +365,8 @@ export default function ItiFootprint({ lang }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const earthRef = useRef<EarthRenderer | null>(null)
   const [glFailed, setGlFailed] = useState(false)
+  /** how the Earth is drawn: on the GPU where there is one to use, otherwise the same picture worked out on a plain canvas */
+  const [engine, setEngine] = useState<'gl' | '2d'>('gl')
   const texAt = useRef<number | null>(null)
   /** the regional surface now on the GPU (kept, so a rebuilt renderer gets it back) and when it arrived, for its fade-in */
   const regNow = useRef<{ id: MarketId; img: HTMLImageElement } | null>(null)
@@ -508,14 +523,32 @@ export default function ItiFootprint({ lang }: Props) {
       x = e.clientX
       y = e.clientY
     }
+    // Browsers also disagree about when a pointer has "left": some say so as soon as the page scrolls out from under
+    // it, others only when the mouse next moves, and a touch screen never does. A market left hovered held the globe
+    // still, so the hover is dropped whenever the page scrolls under a resting pointer or the pointer leaves the window.
+    const drop = () => {
+      if (performance.now() - movedAt.current >= 200) setHovered(null)
+    }
+    const gone = () => setHovered(null)
     window.addEventListener('pointermove', onMove, { capture: true, passive: true })
-    return () => window.removeEventListener('pointermove', onMove, { capture: true })
+    window.addEventListener('scroll', drop, { passive: true })
+    window.addEventListener('blur', gone)
+    document.documentElement.addEventListener('mouseleave', gone)
+    return () => {
+      window.removeEventListener('pointermove', onMove, { capture: true })
+      window.removeEventListener('scroll', drop)
+      window.removeEventListener('blur', gone)
+      document.documentElement.removeEventListener('mouseleave', gone)
+    }
   }, [])
-  const pointing = () => performance.now() - movedAt.current < 200
+  const pointing = () => !touch && performance.now() - movedAt.current < 200
 
-  /* Slow idle spin while the whole globe is in view — pauses on hover, drag, zoom, or off-screen */
+  /* Slow idle spin while the whole globe is in view — pauses on hover, drag, zoom, or off-screen.
+     It turns for everyone, including visitors whose system asks for reduced motion: the client compares browsers and
+     devices side by side, and a globe that stood still on some of them was reported as a fault. That setting still
+     removes the camera's flights and every other animation here; the turn itself is a quarter of a degree a frame. */
   useEffect(() => {
-    if (focus || dragging || !settled || reduceMotion || hovered || !inView) return
+    if (focus || dragging || !settled || hovered || !inView) return
     let raf = 0
     let last = performance.now()
     const tick = (now: number) => {
@@ -529,7 +562,7 @@ export default function ItiFootprint({ lang }: Props) {
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [focus, dragging, settled, reduceMotion, hovered, inView, commit])
+  }, [focus, dragging, settled, hovered, inView, commit])
 
   /* ---------------- responsive frame + marker scale ---------------- */
 
@@ -638,7 +671,7 @@ export default function ItiFootprint({ lang }: Props) {
     if (selected && sector != null && selected.sector !== sector) setSelected(null)
   }, [sector, selected])
 
-  /* ---------------- canvas: the Earth (WebGL) ---------------- */
+  /* ---------------- canvas: the Earth (WebGL, or a plain canvas where there is none) ---------------- */
 
   const [, forceTick] = useState(0)
   /** asks for the sharpest surface now (set once the renderer is up): a market being opened cannot wait for an idle moment */
@@ -660,8 +693,7 @@ export default function ItiFootprint({ lang }: Props) {
         img.decoding = 'async'
         img.fetchPriority = 'high'
         img.src = src
-        img
-          .decode()
+        pictureReady(img)
           .then(() => {
             if (!alive || earthRef.current !== target) return
             target.setTexture(img, w)
@@ -672,11 +704,15 @@ export default function ItiFootprint({ lang }: Props) {
           .finally(done)
       })
 
+    let lostTimer = 0
     const boot = () => {
-      r = createEarthRenderer(c, LIGHT, CAIRO)
+      r = engine === 'gl' ? createEarthRenderer(c, LIGHT, CAIRO) : createEarthRenderer2D(c, LIGHT, CAIRO, () => alive && forceTick((n) => n + 1))
       earthRef.current = r
       if (!r) {
-        setGlFailed(true)
+        // no GPU to draw with: the same Earth is worked out on a plain canvas instead (a fresh one — a canvas that has
+        // been asked for WebGL cannot be drawn on any other way). Only if that fails too is the globe a bare disc.
+        if (engine === 'gl') setEngine('2d')
+        else setGlFailed(true)
         return
       }
       setGlFailed(false)
@@ -708,20 +744,27 @@ export default function ItiFootprint({ lang }: Props) {
       e.preventDefault()
       earthRef.current = null
       r = null
+      // …but a browser that does not give it back within a few seconds is not going to
+      window.clearTimeout(lostTimer)
+      lostTimer = window.setTimeout(() => alive && !earthRef.current && setEngine('2d'), 3000)
     }
-    const onRestored = () => alive && boot()
+    const onRestored = () => {
+      window.clearTimeout(lostTimer)
+      if (alive) boot()
+    }
     c.addEventListener('webglcontextlost', onLost)
     c.addEventListener('webglcontextrestored', onRestored)
     boot()
     return () => {
       alive = false
+      window.clearTimeout(lostTimer)
       c.removeEventListener('webglcontextlost', onLost)
       c.removeEventListener('webglcontextrestored', onRestored)
       r?.dispose()
       earthRef.current = null
       sharpen.current = null
     }
-  }, [])
+  }, [engine])
 
   // Opening a market zooms far into the surface: make sure the sharpest one is on its way —
   // the 4K globe, and the market's own regional surface, which is five times finer and is laid over the globe there.
@@ -736,8 +779,7 @@ export default function ItiFootprint({ lang }: Props) {
     img.decoding = 'async'
     img.fetchPriority = 'high'
     img.src = `/iti/earth/region-${id}.webp`
-    img
-      .decode()
+    pictureReady(img)
       .then(() => {
         const r = earthRef.current
         if (!live || !r) return
@@ -775,6 +817,8 @@ export default function ItiFootprint({ lang }: Props) {
       texAlpha,
       regAlpha,
     })
+    // a GPU that took every call and drew nothing: hand the globe to the canvas renderer
+    if (r.broken && engine === 'gl') setEngine('2d')
   })
 
   /* keep painting until the intro and the texture fade have finished, even if the camera is still */
@@ -1196,12 +1240,13 @@ export default function ItiFootprint({ lang }: Props) {
                 </filter>
               </defs>
 
-              {/* the Earth is shaded in WebGL; without it the globe keeps a quiet ocean disc */}
+              {/* the Earth is drawn on the canvas below (WebGL, or plain 2D); only if neither can be had does the globe keep a quiet ocean disc */}
               {glFailed && <path d={sphereD} fill={`url(#${uid}-ocean)`} />}
             </svg>
 
             {/* ---------- the Earth ---------- */}
             <canvas
+              key={engine}
               ref={canvasRef}
               className="pointer-events-none absolute"
               style={{
