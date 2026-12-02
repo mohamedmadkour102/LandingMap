@@ -14,15 +14,29 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
+import { RETIRED } from './retired-photos.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const PACK = path.join(ROOT, 'Neusoft - ITI Website')
-const LEGACY = path.join(ROOT, 'public/iti/photos')
+// source photographs that are not in the client pack: kept in the repository, outside public/ (they are inputs to
+// this script, not files the site serves)
+const LEGACY = path.join(ROOT, 'assets-src/photos')
 const OUT_IMG = path.join(ROOT, 'public/iti/img')
 const OUT_LOGO = path.join(ROOT, 'public/iti/logos')
 const STAGED = path.join(ROOT, 'scripts/.staged') // logos rendered from .ai / .pdf (see scripts/README-assets.md)
 
 export const WIDTHS = [480, 960, 1600, 2400]
+/**
+ * In-between widths for the hero's slides (720 and 1280) were tried on 2026-12-02 and not kept. At the same encoder
+ * settings they were 30-40% smaller than the next size up, but also measurably further from the original at the size
+ * a phone shows them (a phone scaling the larger file down averages its compression away); encoded well enough to
+ * match, they saved 3-13% on most slides and nothing on some. scripts/perf/variant-check.mjs and variant-tune.mjs
+ * hold the measurement. To try other widths, list them here per photo.
+ */
+const EXTRA_WIDTHS = {}
+const widthsFor = (name) => [...new Set([...WIDTHS, ...(EXTRA_WIDTHS[name] ?? [])])].sort((x, y) => x - y)
+/** --only=hero,bmic limits a run to those photos (and skips the logos) */
+const ONLY = process.argv.find((x) => x.startsWith('--only='))?.slice(7).split(',') ?? null
 
 /** name → source. Keep this table in sync with docs/ITI_ASSET_MAP.md */
 const PHOTOS = {
@@ -103,7 +117,7 @@ const fresh = (src, out) => fs.existsSync(out) && fs.statSync(out).mtimeMs >= fs
 async function photo(name, src) {
   const meta = await sharp(src).metadata()
   const srcW = meta.orientation && meta.orientation >= 5 ? meta.height : meta.width
-  const widths = WIDTHS.filter((w) => w <= srcW * 1.05)
+  const widths = widthsFor(name).filter((w) => w <= srcW * 1.05)
   const top = widths.at(-1) ?? 0
   const best = BEST.has(name)
   if (top < WIDTHS[WIDTHS.length - 1] && srcW > top * (best ? 1.05 : 1.25)) widths.push(Math.round(srcW))
@@ -148,8 +162,17 @@ async function logo(name, { src, recolor }) {
 fs.mkdirSync(OUT_IMG, { recursive: true })
 fs.mkdirSync(OUT_LOGO, { recursive: true })
 
-const manifest = {}
+// The manifest is shared with scripts/build-embeds.mjs (the cut-outs): start from what is there, so that running this
+// script alone does not drop their entries.
+const MANIFEST = path.join(ROOT, 'src/versions/iti/imageManifest.json')
+const manifest = fs.existsSync(MANIFEST) ? JSON.parse(fs.readFileSync(MANIFEST, 'utf8')) : {}
 for (const [name, src] of Object.entries(PHOTOS)) {
+  // sets no page uses any more are not rebuilt into public/ (scripts/retired-photos.mjs)
+  if (RETIRED.has(name)) {
+    delete manifest[name]
+    continue
+  }
+  if (ONLY && !ONLY.includes(name)) continue
   if (!fs.existsSync(src)) {
     console.warn(`! missing source for ${name}: ${src}`)
     continue
@@ -157,7 +180,7 @@ for (const [name, src] of Object.entries(PHOTOS)) {
   manifest[name] = await photo(name, src)
   console.log(`photo ${name.padEnd(16)} ${manifest[name].join(', ')}`)
 }
-for (const [name, def] of Object.entries(LOGOS)) {
+for (const [name, def] of ONLY ? [] : Object.entries(LOGOS)) {
   if (!fs.existsSync(def.src)) {
     console.warn(`! missing logo source for ${name}: ${def.src}`)
     continue
@@ -166,8 +189,5 @@ for (const [name, def] of Object.entries(LOGOS)) {
   console.log(`logo  ${name}`)
 }
 
-fs.writeFileSync(
-  path.join(ROOT, 'src/versions/iti/imageManifest.json'),
-  JSON.stringify(manifest, null, 0) + '\n',
-)
+fs.writeFileSync(MANIFEST, JSON.stringify(manifest, null, 0) + '\n')
 console.log('wrote src/versions/iti/imageManifest.json')

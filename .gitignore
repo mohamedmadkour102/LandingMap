@@ -33,3 +33,9 @@ scripts/.staged/
 
 .vercel
 .env*
+
+# Output of the measurement tools in scripts/perf (see TECHNICAL_OPTIMIZATION_REPORT.md)
+scripts/perf/*-out/
+scripts/perf/lh/
+scripts/perf/last-trace.json
+scripts/perf/cmp-*.json

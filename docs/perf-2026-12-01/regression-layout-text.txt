@@ -1,0 +1,63 @@
+# baseline vs baseline (noise floor)
+DIFF ar-mobile                      height 7424/7424  sections same  elements compared 420/420  layout+type differences 1  tag-only (dl→div) 0  fonts same  title same
+       SPAN||167|583|40|19|"IBM Plex Sans Arabic", Figtree, sans-se|13.12px|400|18.04px|normal|rgb(74, 100, 116)|rgba(0, 0, 0, 0)|0px 0px 0px 0px|0px 0px|sta 
+    →   SPAN||169|583|38|19|"IBM Plex Sans Arabic", Figtree, sans-se|13.12px|400|18.04px|normal|rgb(74, 100, 116)|rgba(0, 0, 0, 0)|0px 0px 0px 0px|0px 0px|sta
+     text: contact: -[الوقت الآن في برشلونة · ٠٩:٣٥ م] +[الوقت الآن في برشلونة · ٠٩:٥٨ م]
+     images only in A: — | only in B: /iti/img/amreyah-aerial-960.avif
+DIFF en-desktop                     height 6036/6036  sections same  elements compared 462/462  layout+type differences 2  tag-only (dl→div) 0  fonts same  title same
+       DIV|absolute end-5 bottom-24 hidden sm:end-8 md:block|1109|780|299|24|Figtree, system-ui, sans-serif|16px|400|24px|normal|rgb(255, 255, 255)|rgba(0, 0 
+    →   DIV|absolute end-5 bottom-24 hidden sm:end-8 md:block|1171|780|237|24|Figtree, system-ui, sans-serif|16px|400|24px|normal|rgb(255, 255, 255)|rgba(0, 0
+       SPAN||720|407|32|15|Figtree, system-ui, sans-serif|13.12px|400|18.04px|normal|rgb(74, 100, 116)|rgba(0, 0, 0, 0)|0px 0px 0px 0px|0px 0px|static|start 
+    →   SPAN||720|407|31|15|Figtree, system-ui, sans-serif|13.12px|400|18.04px|normal|rgb(74, 100, 116)|rgba(0, 0, 0, 0)|0px 0px 0px 0px|0px 0px|static|start
+     text: top: -[ROYAL EL MINYA CEMENT · EL MINYA, EGYPT] +[SESCO CEMENT · HOUSTON, TEXAS]
+     images only in A: — | only in B: /iti/img/amreyah-aerial-1600.avif
+2 case(s) with differences
+
+# baseline vs optimised
+DIFF ar-desktop                     height 6025/6025  sections same  elements compared 451/451  layout+type differences 2  tag-only (dl→div) 7  fonts same  title same
+       DIV|absolute end-5 bottom-24 hidden sm:end-8 md:block|32|780|147|24|"IBM Plex Sans Arabic", Figtree, sans-se|16px|400|24px|normal|rgb(255, 255, 255)|r 
+    →   DIV|absolute end-5 bottom-24 hidden sm:end-8 md:block|32|780|168|24|"IBM Plex Sans Arabic", Figtree, sans-se|16px|400|24px|normal|rgb(255, 255, 255)|r
+       SPAN||714|408|36|19|"IBM Plex Sans Arabic", Figtree, sans-se|13.12px|400|18.04px|normal|rgb(74, 100, 116)|rgba(0, 0, 0, 0)|0px 0px 0px 0px|0px 0px|sta 
+    →   SPAN||716|408|35|19|"IBM Plex Sans Arabic", Figtree, sans-se|13.12px|400|18.04px|normal|rgb(74, 100, 116)|rgba(0, 0, 0, 0)|0px 0px 0px 0px|0px 0px|sta
+     text: top: -[أسمنت المنيا رويال · المنيا، مصر] +[SESCO للأسمنت · هيوستن، تكساس] ; contact: -[الوقت الآن في برشلونة · ٠٩:٣١ م] +[الوقت الآن في برشلونة · ٠٩:٥٠ م]
+     images only in A: — | only in B: /iti/img/amreyah-aerial-1600.avif
+DIFF ar-mobile                      height 7424/7424  sections same  elements compared 420/420  layout+type differences 1  tag-only (dl→div) 7  fonts same  title same
+       SPAN||167|583|40|19|"IBM Plex Sans Arabic", Figtree, sans-se|13.12px|400|18.04px|normal|rgb(74, 100, 116)|rgba(0, 0, 0, 0)|0px 0px 0px 0px|0px 0px|sta 
+    →   SPAN||169|583|38|19|"IBM Plex Sans Arabic", Figtree, sans-se|13.12px|400|18.04px|normal|rgb(74, 100, 116)|rgba(0, 0, 0, 0)|0px 0px 0px 0px|0px 0px|sta
+     text: contact: -[الوقت الآن في برشلونة · ٠٩:٣٥ م] +[الوقت الآن في برشلونة · ٠٩:٥٤ م]
+     images only in A: — | only in B: /iti/img/amreyah-aerial-960.avif
+DIFF ar-tablet                      height 8107/8107  sections same  elements compared 422/422  layout+type differences 2  tag-only (dl→div) 7  fonts same  title same
+       DIV|absolute end-5 bottom-24 hidden sm:end-8 md:block|32|1060|147|24|"IBM Plex Sans Arabic", Figtree, sans-se|16px|400|24px|normal|rgb(255, 255, 255)| 
+    →   DIV|absolute end-5 bottom-24 hidden sm:end-8 md:block|32|1060|168|24|"IBM Plex Sans Arabic", Figtree, sans-se|16px|400|24px|normal|rgb(255, 255, 255)|
+       SPAN||313|495|146|37|"IBM Plex Sans Arabic", Figtree, sans-se|13.12px|400|18.04px|normal|rgb(74, 100, 116)|rgba(0, 0, 0, 0)|0px 0px 0px 0px|0px 0px|st 
+    →   SPAN||317|495|142|37|"IBM Plex Sans Arabic", Figtree, sans-se|13.12px|400|18.04px|normal|rgb(74, 100, 116)|rgba(0, 0, 0, 0)|0px 0px 0px 0px|0px 0px|st
+     text: top: -[أسمنت المنيا رويال · المنيا، مصر] +[SESCO للأسمنت · هيوستن، تكساس] ; contact: -[الوقت الآن في برشلونة · ٠٩:٣٣ م] +[الوقت الآن في برشلونة · ٠٩:٥٢ م]
+     images only in A: — | only in B: /iti/img/amreyah-aerial-960.avif
+DIFF en-desktop                     height 6036/6036  sections same  elements compared 462/462  layout+type differences 1  tag-only (dl→div) 7  fonts same  title same
+       DIV|absolute end-5 bottom-24 hidden sm:end-8 md:block|1109|780|299|24|Figtree, system-ui, sans-serif|16px|400|24px|normal|rgb(255, 255, 255)|rgba(0, 0 
+    →   DIV|absolute end-5 bottom-24 hidden sm:end-8 md:block|1171|780|237|24|Figtree, system-ui, sans-serif|16px|400|24px|normal|rgb(255, 255, 255)|rgba(0, 0
+     text: top: -[ROYAL EL MINYA CEMENT · EL MINYA, EGYPT] +[SESCO CEMENT · HOUSTON, TEXAS]
+     images only in A: — | only in B: /iti/img/amreyah-aerial-1600.avif
+OK   en-desktop-review_purpose_15   height 7512/7512  sections same  elements compared 468/468  layout+type differences 0  tag-only (dl→div) 7  fonts same  title same
+DIFF en-desktop-review_purpose_17   height 7062/7062  sections same  elements compared 468/468  layout+type differences 1  tag-only (dl→div) 7  fonts same  title same
+       SPAN||720|407|30|15|Figtree, system-ui, sans-serif|13.12px|400|18.04px|normal|rgb(74, 100, 116)|rgba(0, 0, 0, 0)|0px 0px 0px 0px|0px 0px|static|start 
+    →   SPAN||720|407|31|15|Figtree, system-ui, sans-serif|13.12px|400|18.04px|normal|rgb(74, 100, 116)|rgba(0, 0, 0, 0)|0px 0px 0px 0px|0px 0px|static|start
+OK   en-mobile                      height 7651/7651  sections same  elements compared 431/431  layout+type differences 0  tag-only (dl→div) 7  fonts same  title same
+     images only in A: — | only in B: /iti/img/amreyah-aerial-960.avif
+DIFF en-tablet                      height 8181/8181  sections same  elements compared 433/433  layout+type differences 2  tag-only (dl→div) 7  fonts same  title same
+       DIV|absolute end-5 bottom-24 hidden sm:end-8 md:block|489|1060|299|24|Figtree, system-ui, sans-serif|16px|400|24px|normal|rgb(255, 255, 255)|rgba(0, 0 
+    →   DIV|absolute end-5 bottom-24 hidden sm:end-8 md:block|551|1060|237|24|Figtree, system-ui, sans-serif|16px|400|24px|normal|rgb(255, 255, 255)|rgba(0, 0
+       SPAN||361|522|31|15|Figtree, system-ui, sans-serif|13.12px|400|18.04px|normal|rgb(74, 100, 116)|rgba(0, 0, 0, 0)|0px 0px 0px 0px|0px 0px|static|start 
+    →   SPAN||361|522|29|15|Figtree, system-ui, sans-serif|13.12px|400|18.04px|normal|rgb(74, 100, 116)|rgba(0, 0, 0, 0)|0px 0px 0px 0px|0px 0px|static|start
+     text: top: -[ROYAL EL MINYA CEMENT · EL MINYA, EGYPT] +[SESCO CEMENT · HOUSTON, TEXAS] ; footprint: -[$107M] +[$110M]
+     images only in A: — | only in B: /iti/img/amreyah-aerial-960.avif
+DIFF es-desktop                     height 6132/6132  sections same  elements compared 466/466  layout+type differences 2  tag-only (dl→div) 7  fonts same  title same
+       DIV|absolute end-5 bottom-24 hidden sm:end-8 md:block|1103|780|305|24|Figtree, system-ui, sans-serif|16px|400|24px|normal|rgb(255, 255, 255)|rgba(0, 0 
+    →   DIV|absolute end-5 bottom-24 hidden sm:end-8 md:block|1171|780|237|24|Figtree, system-ui, sans-serif|16px|400|24px|normal|rgb(255, 255, 255)|rgba(0, 0
+       SPAN||722|435|31|15|Figtree, system-ui, sans-serif|13.12px|400|18.04px|normal|rgb(74, 100, 116)|rgba(0, 0, 0, 0)|0px 0px 0px 0px|0px 0px|static|start 
+    →   SPAN||722|435|32|15|Figtree, system-ui, sans-serif|13.12px|400|18.04px|normal|rgb(74, 100, 116)|rgba(0, 0, 0, 0)|0px 0px 0px 0px|0px 0px|static|start
+     text: top: -[ROYAL EL MINYA CEMENT · EL MINYA, EGIPTO] +[SESCO CEMENT · HOUSTON, TEXAS]
+     images only in A: — | only in B: /iti/img/amreyah-aerial-1600.avif
+OK   es-mobile                      height 7970/7970  sections same  elements compared 435/435  layout+type differences 0  tag-only (dl→div) 7  fonts same  title same
+     images only in A: — | only in B: /iti/img/amreyah-aerial-960.avif
+7 case(s) with differences

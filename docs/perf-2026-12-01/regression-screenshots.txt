@@ -1,0 +1,129 @@
+# screenshots, baseline vs optimised: mean difference per pixel (0-255) / share of pixels differing by more than 16
+ar-desktop
+  00-hero           2.82 / 2.16%
+  01-about-0        0.00 / 0.00%
+  02-vision-0       0.00 / 0.00%
+  03-vision-1       0.00 / 0.00%
+  04-values-0       0.00 / 0.00%
+  05-businesses-0   0.00 / 0.00%
+  06-businesses-1   0.00 / 0.00%
+  07-footprint-0    1.43 / 2.12%
+  08-contact-0      0.01 / 0.01%
+  09-footer-0       0.01 / 0.01%
+ar-mobile
+  00-hero           8.27 / 6.29%
+  01-about-0        0.00 / 0.00%
+  02-about-1        0.00 / 0.00%
+  03-vision-0       0.00 / 0.00%
+  04-vision-1       0.00 / 0.00%
+  05-values-0       0.00 / 0.00%
+  06-values-1       0.00 / 0.00%
+  07-businesses-0   0.00 / 0.00%
+  08-businesses-1   0.00 / 0.00%
+  09-footprint-0    1.09 / 1.08%
+  10-contact-0      0.05 / 0.05%
+  11-contact-1      0.05 / 0.05%
+  12-footer-0       0.05 / 0.05%
+ar-tablet
+  00-hero           0.00 / 0.00%
+  01-about-0        0.00 / 0.00%
+  02-vision-0       0.00 / 0.00%
+  03-vision-1       0.00 / 0.00%
+  04-values-0       0.00 / 0.00%
+  05-businesses-0   0.00 / 0.00%
+  06-businesses-1   0.00 / 0.00%
+  07-footprint-0    1.53 / 1.74%
+  08-contact-0      0.01 / 0.01%
+  09-footer-0       0.01 / 0.01%
+en-desktop
+  00-hero           4.31 / 3.65%
+  01-about-0        0.00 / 0.00%
+  02-vision-0       0.00 / 0.00%
+  03-vision-1       0.00 / 0.00%
+  04-values-0       0.00 / 0.00%
+  05-values-1       0.00 / 0.00%
+  06-businesses-0   0.01 / 0.03%
+  07-businesses-1   0.01 / 0.03%
+  08-footprint-0    0.55 / 0.50%
+  09-contact-0      0.01 / 0.01%
+  10-footer-0       0.01 / 0.01%
+en-desktop-review_purpose_15
+  00-hero           4.42 / 3.78%
+  01-about-0        0.03 / 0.00%
+  02-vision-0       0.00 / 0.00%
+  03-vision-0.5     0.00 / 0.00%
+  04-vision-1       0.00 / 0.00%
+  05-values-0       0.00 / 0.00%
+  06-values-1       0.00 / 0.00%
+  07-businesses-0   0.01 / 0.03%
+  08-businesses-1   0.01 / 0.03%
+  09-footprint-0    1.26 / 1.73%
+  10-contact-0      0.00 / 0.01%
+  11-footer-0       0.00 / 0.01%
+en-desktop-review_purpose_17
+  00-hero           4.42 / 3.78%
+  01-about-0        0.04 / 0.00%
+  02-vision-0       0.51 / 0.08%
+  03-vision-0.5     0.31 / 0.00%
+  04-vision-1       0.25 / 0.00%
+  05-values-0       0.00 / 0.00%
+  06-values-1       0.00 / 0.00%
+  07-businesses-0   0.01 / 0.03%
+  08-businesses-1   0.01 / 0.03%
+  09-footprint-0    1.07 / 1.37%
+  10-contact-0      0.00 / 0.01%
+  11-footer-0       0.00 / 0.01%
+en-mobile
+  00-hero           6.17 / 4.82%
+  01-about-0        0.00 / 0.00%
+  02-about-1        0.00 / 0.00%
+  03-vision-0       0.00 / 0.00%
+  04-vision-1       0.00 / 0.00%
+  05-values-0       0.00 / 0.00%
+  06-values-1       0.00 / 0.00%
+  07-businesses-0   0.00 / 0.00%
+  08-businesses-1   0.00 / 0.00%
+  09-footprint-0    2.09 / 2.34%
+  10-contact-0      0.01 / 0.02%
+  11-contact-1      0.01 / 0.02%
+  12-footer-0       0.01 / 0.02%
+en-tablet
+  00-hero           2.71 / 2.38%
+  01-about-0        0.00 / 0.00%
+  02-vision-0       0.00 / 0.00%
+  03-vision-1       0.00 / 0.00%
+  04-values-0       0.00 / 0.00%
+  05-businesses-0   0.00 / 0.00%
+  06-businesses-1   0.00 / 0.00%
+  07-footprint-0    2.65 / 3.74%
+  08-contact-0      0.00 / 0.01%
+  09-footer-0       0.00 / 0.01%
+es-desktop
+  00-hero           11.70 / 8.82%
+  01-about-0        0.00 / 0.00%
+  02-vision-0       0.00 / 0.00%
+  03-vision-1       0.00 / 0.00%
+  04-values-0       0.00 / 0.00%
+  05-values-1       0.00 / 0.00%
+  06-businesses-0   0.00 / 0.00%
+  07-businesses-1   0.00 / 0.00%
+  08-footprint-0    0.96 / 1.19%
+  09-contact-0      0.00 / 0.01%
+  10-footer-0       0.00 / 0.01%
+es-mobile
+  00-hero           0.00 / 0.00%
+  01-about-0        0.00 / 0.00%
+  02-about-1        0.00 / 0.00%
+  03-vision-0       0.00 / 0.00%
+  04-vision-1       0.00 / 0.00%
+  05-values-0       0.00 / 0.00%
+  06-values-0.5     0.00 / 0.00%
+  07-values-1       0.00 / 0.00%
+  08-businesses-0   0.00 / 0.00%
+  09-businesses-1   0.00 / 0.00%
+  10-footprint-0    1.13 / 1.09%
+  11-contact-0      0.01 / 0.02%
+  12-contact-1      0.01 / 0.02%
+  13-footer-0       0.01 / 0.02%
+
+largest mean difference outside the hero slideshow and the turning globe: 0.51

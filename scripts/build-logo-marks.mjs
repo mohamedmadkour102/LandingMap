@@ -3,8 +3,10 @@
  *
  * The grid shows every company logo in one dark grey (the page's text colour) and brings the logo's own colours
  * back for the one in hand. For that each logo needs two files of exactly the same size:
- *   public/iti/logos/grid/<name>.png        the logo in its own colours, trimmed to its artwork
- *   public/iti/logos/grid/<name>-mono.png   the same artwork as a mask (white, with alpha), painted by CSS
+ *   public/iti/logos/grid/<name>.webp        the logo in its own colours, trimmed to its artwork
+ *   public/iti/logos/grid/<name>-mono.webp   the same artwork as a mask (white, with alpha), painted by CSS
+ * Both are lossless WebP: pixel for pixel what the PNGs were (scripts/perf/logo-webp-check.mjs compares them the
+ * way the page uses them — alpha against alpha, colour composited over the grid's backgrounds), a third smaller.
  *
  * The mask is not a flat silhouette. White parts of a logo are knocked out, and lighter
  * colours come out a little lighter than darker ones, so a two-colour mark keeps its drawing in one colour.
@@ -67,10 +69,10 @@ for (const [name, file] of Object.entries(LOGOS)) {
     mask[i * 4] = mask[i * 4 + 1] = mask[i * 4 + 2] = 255
     mask[i * 4 + 3] = Math.round(255 * keep[i] * tone)
   }
-  await sharp(trimmed).png({ compressionLevel: 9 }).toFile(path.join(OUT, `${name}.png`))
+  await sharp(trimmed).webp({ lossless: true, effort: 6, exact: true }).toFile(path.join(OUT, `${name}.webp`))
   await sharp(mask, { raw: { width: info.width, height: info.height, channels: 4 } })
-    .png({ compressionLevel: 9 })
-    .toFile(path.join(OUT, `${name}-mono.png`))
+    .webp({ lossless: true, effort: 6, exact: true })
+    .toFile(path.join(OUT, `${name}-mono.webp`))
   aspects[name] = +(info.width / info.height).toFixed(3)
   console.log(`${name.padEnd(14)} ${info.width}×${info.height}  aspect ${aspects[name]}`)
 

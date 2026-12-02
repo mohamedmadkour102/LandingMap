@@ -42,7 +42,7 @@ function LanguageMenu({ lang }: { lang: Lang }) {
         type="button"
         aria-haspopup="true"
         aria-expanded={open}
-        aria-label={`${t.language[lang]}: ${LANG_NAMES[lang]}`}
+        aria-label={`${t.language[lang]}: ${LANG_NAMES[lang]} ${lang.toUpperCase()}`}
         onClick={() => setOpen((o) => !o)}
         className={`flex items-center gap-2 rounded-full border px-3 py-2 text-[0.8rem] font-semibold text-white transition sm:px-4 ${open ? 'border-white' : 'border-white/35 hover:border-white'}`}
       >
@@ -100,7 +100,7 @@ function LanguageMenu({ lang }: { lang: Lang }) {
 }
 
 /** One bar for the whole page: transparent over the hero's top, then navy glass everywhere — it never changes identity mid-scroll */
-export default function ItiNav({ lang }: { lang: Lang }) {
+export default function ItiNav({ lang, built = 0 }: { lang: Lang; /** how many parts of the page under the hero exist so far (ItiPage builds them one after another) */ built?: number }) {
   const t = COPY.nav
   const [solid, setSolid] = useState(false)
   const [open, setOpen] = useState(false)
@@ -125,7 +125,8 @@ export default function ItiNav({ lang }: { lang: Lang }) {
     )
     els.forEach((el) => io.observe(el))
     return () => io.disconnect()
-  }, [])
+    // the sections are looked up by id, so the watch is set again as each one comes into being
+  }, [built])
   const active = LINKS.find((l) => (l.covers as readonly string[]).includes(section ?? ''))?.key ?? null
 
   const { scrollYProgress } = useScroll()

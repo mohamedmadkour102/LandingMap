@@ -41,7 +41,7 @@ Concept lab routes `/v1` `/v2` `/v5` `/concepts` are **reference only** (especia
 | `src/versions/iti/content.ts` | **Single source of truth** for EN/AR copy, markets, assets, sectors |
 | `src/versions/iti/ItiNav.tsx` / `ItiLogo.tsx` | Nav + official logo vectors |
 | `src/index.css` | ITI design tokens + map/globe CSS |
-| `public/iti/photos/` | Current production photos |
+| `assets-src/photos/` | Source photos for the image pipeline (moved out of `public/iti/photos/` on 2026-12-02; the page serves the responsive copies in `public/iti/img/`) |
 | `public/iti/logos/` | Current logos (partial) |
 | `Neusoft - ITI Website/` | **New client asset dump** (photos, logos, Word) |
 | `src/versions/v2/V2Globe.tsx` | Visual/technical **reference** for cinematic globe feel (Three.js) — do not paste as-is |
@@ -116,7 +116,7 @@ All marketing copy, markets, and plant assets live in `content.ts` (`COPY`, `MAR
 2. **Map each Neusoft company → `ASSETS` / `MARKETS` entry** in `content.ts`.
 3. **Curate, don’t dump:** pick 1 hero photo per asset (+ optional 1 market thumbnail). Prefer aerial / clear industrial composition, well-lit, web-croppable 16:9 or 4:3.
 4. **Export logos** from PNG where possible; for `.psd` / `.ai` / `.pdf` export clean transparent PNG into `public/iti/logos/`.
-5. Copy selected files into `public/iti/photos/` and `public/iti/logos/` with **stable kebab-case names**.
+5. Copy selected photos into `assets-src/photos/` and logos into `public/iti/logos/` with **stable kebab-case names** (photos are inputs to `scripts/build-assets.mjs`, which writes what the page loads into `public/iti/img/`).
 6. Update `content.ts` paths; tighten `about` / market `summary` / `headline` / Europe `points` from Word — keep bilingual (translate carefully to Arabic if Word is EN-only; do not leave Arabic stale).
 7. Remove or reduce `illustrative: true` once real photography is wired.
 8. Do **not** commit the entire raw Neusoft dump as production runtime dependency; curated `public/iti/**` is what the site loads. Keep Neusoft as source library (or document which files were chosen).

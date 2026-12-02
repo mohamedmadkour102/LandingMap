@@ -1,0 +1,28 @@
+#### Lighthouse, alternating: A = Phase 1, B = Phase 2 (5 rounds mobile, 3 desktop)
+A /en mobile: {"perf":60,"a11y":96,"bp":100,"seo":100,"fcp":1940,"lcp":3203,"tbt":1802,"cls":0,"si":5136,"bytes":1008,"reqs":25} perf runs 53/60/56/90/92
+B /en mobile: {"perf":92,"a11y":96,"bp":100,"seo":100,"fcp":907,"lcp":3167,"tbt":79,"cls":0,"si":2832,"bytes":969,"reqs":25} perf runs 93/73/92/92/93
+A /ar mobile: {"perf":82,"a11y":96,"bp":100,"seo":100,"fcp":1786,"lcp":4348,"tbt":81,"cls":0.0146,"si":3483,"bytes":1197,"reqs":31} perf runs 83/82/77/82/84
+B /ar mobile: {"perf":81,"a11y":96,"bp":100,"seo":100,"fcp":905,"lcp":4358,"tbt":216,"cls":0.0146,"si":2543,"bytes":1157,"reqs":31} perf runs 65/78/85/85/81
+A /en desktop: {"perf":99,"a11y":96,"bp":100,"seo":100,"fcp":450,"lcp":689,"tbt":0,"cls":0,"si":1100,"bytes":1283,"reqs":25} perf runs 99/99/99
+B /en desktop: {"perf":99,"a11y":96,"bp":100,"seo":100,"fcp":247,"lcp":729,"tbt":0,"cls":0,"si":958,"bytes":1243,"reqs":25} perf runs 99/100/99
+A /ar desktop: {"perf":99,"a11y":96,"bp":100,"seo":100,"fcp":403,"lcp":933,"tbt":0,"cls":0.0261,"si":1043,"bytes":1558,"reqs":33} perf runs 99/99/99
+B /ar desktop: {"perf":99,"a11y":96,"bp":100,"seo":100,"fcp":246,"lcp":828,"tbt":0,"cls":0.0148,"si":970,"bytes":1490,"reqs":33} perf runs 92/99/99
+#### 30 seconds on a slow phone, alternating (3 rounds)
+A http://127.0.0.1:4603/en (3 runs, median): {"fcp":3372,"cls":0.0007,"loadTBT":1229,"loadLongest":820,"scrollTBT":2474,"scrollLongest":432,"mapTBT":6032,"mapFrame":150.1,"totalTBT":9907,"longest":820,"heapMB":40,"errors":0}
+   runs: fcp 3120/3536/3372  cls 0.0005/0.0007/0.0009  loadTBT 1500/805/1229  loadLongest 788/836/820
+B http://127.0.0.1:4602/en (3 runs, median): {"fcp":2392,"cls":0.001,"loadTBT":1960,"loadLongest":516,"scrollTBT":2638,"scrollLongest":377,"mapTBT":6311,"mapFrame":166.7,"totalTBT":10084,"longest":516,"heapMB":38,"errors":0}
+   runs: fcp 2400/2392/1912  cls 0.0008/0.001/0.001  loadTBT 1135/1988/1960  loadLongest 420/516/552
+A http://127.0.0.1:4603/ar (3 runs, median): {"fcp":3972,"cls":0.0156,"loadTBT":1406,"loadLongest":954,"scrollTBT":2608,"scrollLongest":561,"mapTBT":5616,"mapFrame":166.6,"totalTBT":9986,"longest":954,"heapMB":40,"errors":0}
+   runs: fcp 4592/3756/3972  cls 0.0156/0.015/0.0159  loadTBT 1406/1619/1341  loadLongest 1706/912/954
+B http://127.0.0.1:4602/ar (3 runs, median): {"fcp":3068,"cls":0.0151,"loadTBT":2590,"loadLongest":1020,"scrollTBT":2521,"scrollLongest":378,"mapTBT":5900,"mapFrame":166.6,"totalTBT":11246,"longest":1020,"heapMB":31,"errors":0}
+   runs: fcp 3068/3144/2824  cls 0.0151/0.015/0.0159  loadTBT 2590/2641/2025  loadLongest 1349/987/1020
+#### a key pressed 300 ms after first paint, alternating (3 rounds)
+A http://127.0.0.1:4603/en (3 runs, median): {"fcp":3076,"keyProcessing":1612,"keyToPaint":1856,"longestAfterKey":1615,"blockingAfterKey":1737}
+   runs: fcp 2824/3076/3128  keyProcessing 1578/1612/2273  keyToPaint 1728/1856/2544  longestAfterKey 1580/1615/2276
+B http://127.0.0.1:4602/en (3 runs, median): {"fcp":2116,"keyProcessing":16,"keyToPaint":88,"longestAfterKey":178,"blockingAfterKey":485}
+   runs: fcp 1868/2116/2412  keyProcessing 8/17/16  keyToPaint 296/64/88  longestAfterKey 406/175/178
+A http://127.0.0.1:4603/ar (3 runs, median): {"fcp":3804,"keyProcessing":2410,"keyToPaint":2720,"longestAfterKey":2414,"blockingAfterKey":2592}
+   runs: fcp 3580/4312/3804  keyProcessing 1858/2585/2410  keyToPaint 2048/2792/2720  longestAfterKey 1859/2587/2414
+B http://127.0.0.1:4602/ar (3 runs, median): {"fcp":3016,"keyProcessing":14,"keyToPaint":64,"longestAfterKey":238,"blockingAfterKey":555}
+   runs: fcp 3016/732/3096  keyProcessing 14/3/19  keyToPaint 64/24/112  longestAfterKey 238/153/292
+#### finished

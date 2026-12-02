@@ -6,9 +6,10 @@ import { feature } from 'topojson-client'
 import type { Topology, GeometryCollection } from 'topojson-specification'
 import type { Feature, FeatureCollection, Geometry } from 'geojson'
 import regionsTopo from './geo/regions.topo.json'
+import regionsMeta from './geo/regions.meta.json'
 import { AnimatedNumber } from '../../components/AnimatedNumber'
 import { useCountUp } from '../../hooks/useCountUp'
-import { Picture, earthUrl, photoUrl } from './media'
+import { Picture, earthUrl, photoUrl, versioned } from './media'
 import earthFirst from './earth-512.webp?inline'
 import { onAssetRequest, takePendingAsset } from './mapBus'
 import { createEarthRenderer, type EarthBox, type EarthRenderer } from './earthGL'
@@ -43,31 +44,49 @@ type LatLng = [number, number]
 type CountryFeature = Feature<Geometry, object> & { id?: string | number }
 
 const topo = regionsTopo as unknown as Topology<{ countries: GeometryCollection }>
-const COUNTRIES = (feature(topo, topo.objects.countries) as FeatureCollection<Geometry, object>).features.map((f, i) => {
+const OUTLINES = (feature(topo, topo.objects.countries) as FeatureCollection<Geometry, object>).features
+/** Each country's centre and how far its outline reaches from it, worked out ahead of time (scripts/build-globe-meta.mjs):
+ *  the same d3 arithmetic, done once at build instead of in every visitor's browser, where it held the page for a
+ *  moment each time it loaded. The build checks, every time it starts, that these numbers were computed from the
+ *  outlines above (by their fingerprint) and recomputes them if not; the count below is only a last line of defence. */
+const META = (regionsMeta as { source: string; rows: number[][] }).rows
+const META_OK = Array.isArray(META) && META.length === OUTLINES.length
+const COUNTRIES = OUTLINES.map((f, i) => {
   const cf = f as CountryFeature
-  const [clng, clat] = d3.geoCentroid(cf)
-  const [[w, s], [e, n]] = d3.geoBounds(cf)
-  const reach = Math.max(
-    d3.geoDistance([clng, clat], [w, s]),
-    d3.geoDistance([clng, clat], [e, n]),
-    d3.geoDistance([clng, clat], [w, n]),
-    d3.geoDistance([clng, clat], [e, s]),
-  )
+  let c: [number, number]
+  let reach: number
+  if (META_OK) {
+    c = [META[i][0], META[i][1]]
+    reach = META[i][2]
+  } else {
+    const [clng, clat] = d3.geoCentroid(cf)
+    const [[w, s], [e, n]] = d3.geoBounds(cf)
+    c = [clng, clat]
+    reach = Math.min(
+      Math.PI,
+      Math.max(d3.geoDistance([clng, clat], [w, s]), d3.geoDistance([clng, clat], [e, n]), d3.geoDistance([clng, clat], [w, n]), d3.geoDistance([clng, clat], [e, s])),
+    )
+  }
   // a few territories (e.g. Kosovo, N. Cyprus) carry no ISO id — keep their keys unique
-  return { iso: cf.id != null && String(cf.id) !== 'undefined' ? String(cf.id) : `x${i}`, f: cf, c: [clng, clat] as [number, number], reach: Math.min(Math.PI, reach) }
+  return { iso: cf.id != null && String(cf.id) !== 'undefined' ? String(cf.id) : `x${i}`, f: cf, c, reach }
 })
 
 const marketByIso = new Map<string, Market>()
 for (const m of MARKETS) for (const iso of m.iso) marketByIso.set(iso, m)
 const MARKET_COUNTRIES = COUNTRIES.filter((c) => marketByIso.has(c.iso))
 
-/** The country each site stands in — its photo fills that country (Poland, Italy, the U.S. …), not the whole market frame */
-const ASSET_ISO = new Map(
-  ASSETS.map((a) => {
-    const c = MARKET_COUNTRIES.find((m) => d3.geoContains(m.f as never, [a.coords[1], a.coords[0]]))
-    return [a.id, c ? [c.iso] : null] as const
-  }),
-)
+/** The country each site stands in — its photo fills that country (Poland, Italy, the U.S. …), not the whole market frame.
+ *  Looked up the first time a site's photo is wanted (a market has to be open for that), not while the page is loading. */
+let assetIso: Map<string, string[] | null> | null = null
+const assetIsoOf = (id: string) => {
+  assetIso ??= new Map(
+    ASSETS.map((a) => {
+      const c = MARKET_COUNTRIES.find((m) => d3.geoContains(m.f as never, [a.coords[1], a.coords[0]]))
+      return [a.id, c ? [c.iso] : null] as const
+    }),
+  )
+  return assetIso.get(id)
+}
 
 /** Globe camera: the point facing the viewer, the disc radius and where the disc centre sits */
 interface View {
@@ -778,7 +797,7 @@ export default function ItiFootprint({ lang }: Props) {
     const img = new Image()
     img.decoding = 'async'
     img.fetchPriority = 'high'
-    img.src = `/iti/earth/region-${id}.webp`
+    img.src = versioned(`/iti/earth/region-${id}.webp`)
     pictureReady(img)
       .then(() => {
         const r = earthRef.current
@@ -844,7 +863,7 @@ export default function ItiFootprint({ lang }: Props) {
       const asset = hoveredAsset ?? selected
       if (!asset) return null
       const market = MARKETS.find((m) => m.id === asset.market)!
-      return { isos: ASSET_ISO.get(asset.id) ?? market.iso, href: photoUrl(asset.photo, 1600) }
+      return { isos: assetIsoOf(asset.id) ?? market.iso, href: photoUrl(asset.photo, 1600) }
     }
     if (overviewMarket) return { isos: overviewMarket.iso, href: photoUrl(overviewMarket.photo, 1600) }
     return null
@@ -2021,7 +2040,7 @@ function AssetCard({
       <div className="flex flex-col px-5 pt-4 pb-4 md:min-h-[31rem]">
         <div className="flex h-10 items-center pe-10">
           {asset.logo ? (
-            <img src={asset.logo} alt="" className="h-full w-auto max-w-[9.5rem] object-contain" loading="lazy" draggable={false} />
+            <img src={versioned(asset.logo)} alt="" className="h-full w-auto max-w-[9.5rem] object-contain" loading="lazy" draggable={false} />
           ) : (
             <span className="grid h-10 min-w-10 place-items-center rounded-lg bg-[var(--iti-mist)] px-2.5 font-[family-name:var(--iti-head)] text-[0.78rem] font-extrabold tracking-[0.06em] text-[var(--iti-navy)]">
               {asset.monogram}

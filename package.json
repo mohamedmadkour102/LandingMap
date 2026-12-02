@@ -13,7 +13,11 @@
     "assets:marks": "node scripts/build-logo-marks.mjs",
     "assets:globe": "node scripts/build-globe-data.mjs",
     "assets:earth": "node scripts/build-earth.mjs",
-    "assets:earth-regions": "node scripts/build-earth-regions.mjs"
+    "assets:earth-regions": "node scripts/build-earth-regions.mjs",
+    "assets:globe-meta": "node scripts/build-globe-meta.mjs",
+    "assets:fonts": "node scripts/build-fonts.mjs",
+    "assets:og": "node scripts/build-og.mjs",
+    "assets:audit": "node scripts/audit-assets.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.8",

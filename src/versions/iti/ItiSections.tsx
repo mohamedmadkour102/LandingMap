@@ -17,11 +17,12 @@ import { Reveal } from '../../components/Reveal'
 import { useCountUp } from '../../hooks/useCountUp'
 import ItiLogo from './ItiLogo'
 import AboutStructure from './AboutStructure'
-import { Picture } from './media'
+import { Picture, versioned } from './media'
 import { requestAsset } from './mapBus'
+import { usePrerendered } from '../../prerender'
 import { EASE_IN_OUT, EASE_OUT, Magnetic, SplitReveal } from './fx'
 import logoMarks from './logoMarks.json'
-import { BUSINESS_GROUPS, CONTACT, CONTACT_FORM, COPY, INQUIRIES, LANGS, SOCIAL, type InquiryId, type Lang } from './content'
+import { BUSINESS_GROUPS, CONTACT, CONTACT_FORM, COPY, INQUIRIES, SOCIAL, type InquiryId, type Lang } from './content'
 
 /** Words at the end of a headline that carry the copper-champagne gradient */
 const emph = (lang: Lang, en: number, ar: number) => (lang === 'ar' ? ar : en)
@@ -859,9 +860,9 @@ export function ItiBusinesses({ lang }: { lang: Lang }) {
                       <span className="iti-biz-mark" style={{ height: `${markHeight(mark)}%`, aspectRatio: String(MARKS[mark]) }}>
                         <span
                           className="iti-biz-mono"
-                          style={{ WebkitMaskImage: `url(/iti/logos/grid/${mark}-mono.png)`, maskImage: `url(/iti/logos/grid/${mark}-mono.png)` }}
+                          style={{ WebkitMaskImage: `url(${versioned(`/iti/logos/grid/${mark}-mono.webp`)})`, maskImage: `url(${versioned(`/iti/logos/grid/${mark}-mono.webp`)})` }}
                         />
-                        <img src={`/iti/logos/grid/${mark}.png`} alt="" className="iti-biz-colour" loading="lazy" draggable={false} />
+                        <img src={versioned(`/iti/logos/grid/${mark}.webp`)} alt="" className="iti-biz-colour" loading="lazy" draggable={false} />
                       </span>
                     ) : (
                       <span className="relative block h-[52%] w-[50%]">
@@ -890,8 +891,12 @@ export function ItiBusinesses({ lang }: { lang: Lang }) {
 function useBarcelonaTime(lang: Lang) {
   const fmt = () =>
     new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG' : lang === 'es' ? 'es-ES' : 'en-GB', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit' }).format(new Date())
-  const [time, setTime] = useState(fmt)
+  // A page written out at build time cannot know what time it will be read: there the clock starts empty, on the
+  // build machine and in the browser alike, and is set the moment the page comes to life.
+  const written = usePrerendered()
+  const [time, setTime] = useState(() => (written ? '' : fmt()))
   useEffect(() => {
+    if (written) setTime(fmt())
     const id = window.setInterval(() => setTime(fmt()), 20_000)
     return () => window.clearInterval(id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -903,21 +908,33 @@ function useBarcelonaTime(lang: Lang) {
 const REGION_CODES =
   'AF AL DZ AD AO AG AR AM AU AT AZ BS BH BD BB BY BE BZ BJ BT BO BA BW BR BN BG BF BI CV KH CM CA CF TD CL CN CO KM CG CD CR CI HR CU CY CZ DK DJ DM DO EC EG SV GQ ER EE SZ ET FJ FI FR GA GM GE DE GH GR GD GT GN GW GY HT HN HK HU IS IN ID IR IQ IE IL IT JM JP JO KZ KE KI KW KG LA LV LB LS LR LY LI LT LU MO MG MW MY MV ML MT MH MR MU MX FM MD MC MN ME MA MZ MM NA NR NP NL NZ NI NE NG KP MK NO OM PK PW PS PA PG PY PE PH PL PT PR QA RO RU RW KN LC VC WS SM ST SA SN RS SC SL SG SK SI SB SO ZA KR SS ES LK SD SR SE CH SY TW TJ TZ TH TL TG TO TT TN TR TM TV UG UA AE GB US UY UZ VU VA VE VN YE ZM ZW'.split(' ')
 
-function useCountries(lang: Lang) {
-  const [list] = useState(() => {
-    const out: Record<Lang, { code: string; name: string }[]> = { en: [], ar: [], es: [] }
-    for (const l of LANGS) {
-      let names: Intl.DisplayNames | null = null
-      try {
-        names = new Intl.DisplayNames([l], { type: 'region' })
-      } catch {
-        names = null
-      }
-      out[l] = REGION_CODES.map((code) => ({ code, name: names?.of(code) ?? code })).sort((a, b) => a.name.localeCompare(b.name, l))
+/** the list in one language, worked out the first time that language asks for it (naming and sorting 195 countries is
+ *  not free, and a visitor only ever needs their own language's list) */
+const COUNTRY_LISTS = new Map<Lang, { code: string; name: string }[]>()
+function countriesIn(l: Lang) {
+  let list = COUNTRY_LISTS.get(l)
+  if (!list) {
+    let names: Intl.DisplayNames | null = null
+    try {
+      names = new Intl.DisplayNames([l], { type: 'region' })
+    } catch {
+      names = null
     }
-    return out
-  })
-  return list[lang]
+    list = REGION_CODES.map((code) => ({ code, name: names?.of(code) ?? code })).sort((a, b) => a.name.localeCompare(b.name, l))
+    COUNTRY_LISTS.set(l, list)
+  }
+  return list
+}
+const NO_COUNTRIES: { code: string; name: string }[] = []
+
+function useCountries(lang: Lang) {
+  // The names come from the browser, and no two engines agree on all of them ("Hong Kong" / "Hong Kong SAR China"):
+  // a page written out at build time therefore leaves the list empty, and it is filled in once the page is live.
+  // The list belongs to a form that only opens on a click, so it is never seen empty.
+  const written = usePrerendered()
+  const [live, setLive] = useState(!written)
+  useEffect(() => setLive(true), [])
+  return live ? countriesIn(lang) : NO_COUNTRIES
 }
 
 const INQUIRY_ICONS: Record<InquiryId, ReactNode> = {
@@ -1556,7 +1573,8 @@ function DirectLines({ lang, layout = 'stack', tone = 'light' }: { lang: Lang; l
   const ink = dark ? 'text-white' : 'text-[var(--iti-navy)]'
   const rule = dark ? 'border-white/12' : 'border-[var(--iti-line)]'
   return (
-    <dl className={row ? `grid border-t ${rule} sm:grid-cols-3` : ''}>
+    // (plain blocks, not a definition list: the label and its value sit one level deeper than a list's terms may)
+    <div className={row ? `grid border-t ${rule} sm:grid-cols-3` : ''}>
       {direct.map((d, i) => (
         <div
           key={d.k}
@@ -1568,12 +1586,12 @@ function DirectLines({ lang, layout = 'stack', tone = 'light' }: { lang: Lang; l
         >
           <LineIcon className={`mt-1 h-7 w-7 shrink-0 ${dark ? 'text-[var(--iti-champagne)]' : 'text-[var(--iti-copper)]'}`}>{d.icon}</LineIcon>
           <div className="min-w-0">
-            <dt className={`text-[0.68rem] font-bold tracking-[0.2em] uppercase rtl:text-[0.78rem] rtl:tracking-normal ${dark ? 'text-white/60' : 'text-[var(--iti-navy)]'}`}>{d.k}</dt>
-            <dd className={`mt-1.5 text-[1rem] leading-snug font-semibold ${ink}`}>{d.v}</dd>
+            <div className={`text-[0.68rem] font-bold tracking-[0.2em] uppercase rtl:text-[0.78rem] rtl:tracking-normal ${dark ? 'text-white/60' : 'text-[var(--iti-navy)]'}`}>{d.k}</div>
+            <div className={`mt-1.5 text-[1rem] leading-snug font-semibold ${ink}`}>{d.v}</div>
           </div>
         </div>
       ))}
-    </dl>
+    </div>
   )
 }
 
@@ -1693,7 +1711,7 @@ export function ItiFooter({ lang }: { lang: Lang }) {
             <ul className="flex items-center gap-2" aria-label={t.follow[lang]}>
               {SOCIAL.map((c) => (
                 <li key={c.id}>
-                  <a href={c.url} target={c.url ? '_blank' : undefined} rel={c.url ? 'noreferrer' : undefined} aria-label={c.label} title={c.label} className="iti-social">
+                  <a href={c.url} target={c.url ? '_blank' : undefined} rel={c.url ? 'noreferrer' : undefined} role={c.url ? undefined : 'img'} aria-label={c.label} title={c.label} className="iti-social">
                     <svg viewBox="0 0 24 24" className="h-[17px] w-[17px]" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                       {SOCIAL_ICONS[c.id]}
                     </svg>

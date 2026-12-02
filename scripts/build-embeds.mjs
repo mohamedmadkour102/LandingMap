@@ -23,9 +23,10 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
+import { RETIRED } from './retired-photos.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const SRC = path.join(ROOT, 'public/iti/photos')
+const SRC = path.join(ROOT, 'assets-src/photos')
 const OUT = path.join(ROOT, 'public/iti/img')
 const MANIFEST = path.join(ROOT, 'src/versions/iti/imageManifest.json')
 const WIDTHS = [640, 1100, 1700]
@@ -197,6 +198,11 @@ const manifest = JSON.parse(fs.readFileSync(MANIFEST, 'utf8'))
 const built = {}
 for (const [name, plate] of Object.entries(PLATES)) {
   if (only && !only.includes(name)) continue
+  // cut-outs no page uses any more are not rebuilt into public/ (scripts/retired-photos.mjs)
+  if (RETIRED.has(name)) {
+    delete manifest[name]
+    continue
+  }
   built[name] = await build(name, plate)
   manifest[name] = built[name].widths
 }

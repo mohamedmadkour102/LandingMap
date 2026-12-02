@@ -1,0 +1,15 @@
+#### Lighthouse, alternating (final code): A = Phase 1, B = Phase 2, 3 rounds
+A /en mobile: {"perf":91,"a11y":96,"bp":100,"seo":100,"fcp":1738,"lcp":3047,"tbt":76,"cls":0,"si":3376,"bytes":1008,"reqs":25} perf runs 91/90/93
+B /en mobile: {"perf":93,"a11y":96,"bp":100,"seo":100,"fcp":905,"lcp":3232,"tbt":35,"cls":0,"si":2402,"bytes":969,"reqs":25} perf runs 94/92/93
+A /ar mobile: {"perf":82,"a11y":96,"bp":100,"seo":100,"fcp":1856,"lcp":4238,"tbt":69,"cls":0.0146,"si":3437,"bytes":1197,"reqs":31} perf runs 82/84/81
+B /ar mobile: {"perf":85,"a11y":96,"bp":100,"seo":100,"fcp":907,"lcp":4284,"tbt":108,"cls":0.0146,"si":2438,"bytes":1157,"reqs":31} perf runs 85/85/82
+#### key pressed 300 ms after first paint (final code)
+A http://127.0.0.1:4603/en (3 runs, median): {"fcp":3240,"keyProcessing":1657,"keyToPaint":1928,"longestAfterKey":1659,"blockingAfterKey":1854}
+   runs: fcp 3080/3240/3244  keyProcessing 1194/1657/1762  keyToPaint 1384/1928/2008  longestAfterKey 1195/1659/1764
+B http://127.0.0.1:4602/en (3 runs, median): {"fcp":1736,"keyProcessing":13,"keyToPaint":72,"longestAfterKey":242,"blockingAfterKey":693}
+   runs: fcp 1736/2252/728  keyProcessing 19/13/12  keyToPaint 72/64/208  longestAfterKey 242/205/275
+A http://127.0.0.1:4603/ar (2 runs, median): {"fcp":3826,"keyProcessing":2327,"keyToPaint":2612,"longestAfterKey":2331,"blockingAfterKey":2551}
+   runs: fcp 3844/3808  keyProcessing 2261/2393  keyToPaint 2592/2632  longestAfterKey 2266/2396
+B http://127.0.0.1:4602/ar (2 runs, median): {"fcp":3256,"keyProcessing":17,"keyToPaint":68,"longestAfterKey":254,"blockingAfterKey":685}
+   runs: fcp 3204/3308  keyProcessing 15/19  keyToPaint 88/48  longestAfterKey 272/235
+#### finished

@@ -1,0 +1,15 @@
+== control: Phase 1 build
+   LH arfonts-p1a /ar mobile: {"perf":57,"a11y":96,"bp":100,"seo":100,"fcp":2127,"lcp":4706,"tbt":756,"cls":0,"si":5236,"bytes":1197,"reqs":31} perf runs 57/48/78
+== A: preload 700,400,600; show when those have arrived (current)
+   LH arfonts-A /ar mobile: {"perf":80,"a11y":96,"bp":100,"seo":100,"fcp":906,"lcp":4357,"tbt":261,"cls":0.0146,"si":2645,"bytes":1157,"reqs":31} perf runs 79/82/80
+== B: as A, and also wait for the faces holding spaces and Latin letters
+   LH arfonts-B /ar mobile: {"perf":61,"a11y":96,"bp":100,"seo":100,"fcp":908,"lcp":4363,"tbt":1197,"cls":0,"si":3202,"bytes":1157,"reqs":31} perf runs 50/61/74
+== C: preload 700,400 only
+   LH arfonts-C /ar mobile: {"perf":68,"a11y":96,"bp":100,"seo":100,"fcp":906,"lcp":4238,"tbt":694,"cls":0.0146,"si":2658,"bytes":1157,"reqs":31} perf runs 56/86/68
+== D: no preload at all
+   LH arfonts-D /ar mobile: {"perf":65,"a11y":96,"bp":100,"seo":100,"fcp":903,"lcp":4304,"tbt":820,"cls":0,"si":3588,"bytes":1157,"reqs":31} perf runs 42/65/85
+== E: preload 700,400,600 but paint without waiting for them
+   LH arfonts-E /ar mobile: {"perf":71,"a11y":96,"bp":100,"seo":100,"fcp":962,"lcp":4363,"tbt":540,"cls":0,"si":4083,"bytes":1157,"reqs":31} perf runs 75/46/71
+== control again: Phase 1 build
+   LH arfonts-p1b /ar mobile: {"perf":79,"a11y":96,"bp":100,"seo":100,"fcp":2091,"lcp":4534,"tbt":135,"cls":0.0146,"si":4273,"bytes":1197,"reqs":31} perf runs 79/79/78
+== done; dist is back to the default build
