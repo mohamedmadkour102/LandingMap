@@ -2451,11 +2451,26 @@ button {
 .iti-text-btn:hover {
   text-decoration-color: var(--iti-copper);
 }
-.iti-nav-glass-night {
+/* The bar's glass, on a layer behind the bar's contents (ItiNav puts it there while the bar is solid and fades it in
+   and out). Turning solid moves its opacity and nothing else, which the browser can do without painting; the colour,
+   blur and shadow only move between the solid bar and the open menu. */
+.iti-nav-glass {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background: rgb(5 53 82 / 0.93);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   box-shadow: 0 8px 24px -16px rgb(0 0 0 / 0.45);
+  transition-property: background-color, box-shadow, -webkit-backdrop-filter, backdrop-filter;
+  transition-duration: 0.5s;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .iti-nav-glass {
+    transition: none;
+  }
 }
 /* the language menu: the bar's own navy, so it reads as part of the bar over the hero and over the page alike */
 .iti-lang-menu {
@@ -2484,10 +2499,11 @@ button {
   border-color: var(--iti-copper-soft);
 }
 /* the open mobile menu needs a calmer, nearly solid surface to read on */
-.iti-nav-open {
+.iti-nav-open > .iti-nav-glass {
   background: rgb(5 53 82 / 0.97);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
+  box-shadow: none;
 }
 
 /* hero slider: the incoming site fades in over the outgoing one (no dip to dark), with a slow push-in */

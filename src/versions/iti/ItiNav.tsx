@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { AnimatePresence, motion, useScroll, useSpring } from 'framer-motion'
+import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring } from 'framer-motion'
 import ItiLogo from './ItiLogo'
 import { COPY, LANGS, LANG_NAMES, type Lang } from './content'
 
@@ -104,6 +104,7 @@ export default function ItiNav({ lang, built = 0 }: { lang: Lang; /** how many p
   const t = COPY.nav
   const [solid, setSolid] = useState(false)
   const [open, setOpen] = useState(false)
+  const calm = useReducedMotion()
 
   useEffect(() => {
     const onScroll = () => setSolid(window.scrollY > 40)
@@ -133,11 +134,25 @@ export default function ItiNav({ lang, built = 0 }: { lang: Lang; /** how many p
   const progress = useSpring(scrollYProgress, { stiffness: 140, damping: 28, mass: 0.4 })
 
   return (
-    <header
-      className={`fixed inset-x-0 top-0 z-50 transition-[background,box-shadow,backdrop-filter] duration-500 motion-reduce:transition-none ${
-        open ? 'iti-nav-open' : solid ? 'iti-nav-glass-night' : 'bg-transparent'
-      }`}
-    >
+    <header className={`fixed inset-x-0 top-0 z-50 ${open ? 'iti-nav-open' : solid ? 'iti-nav-glass-night' : ''}`}>
+      {/* The bar's navy glass is a layer of its own, and only its opacity moves as the bar turns solid. Fading the
+          blur itself in (it used to be animated on the header) made the browser blur the page behind the whole bar
+          at a new strength on every frame, and the bar stuttered on the first scroll.
+          The layer exists only while the bar is solid: a blurring layer under the clear bar, even an invisible one,
+          costs the bar's text its sharper rendering on Windows. */}
+      <AnimatePresence initial={false}>
+        {(solid || open) && (
+          <motion.span
+            key="glass"
+            className="iti-nav-glass"
+            aria-hidden
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: calm ? 0 : 0.5, ease: [0.4, 0, 0.2, 1] }}
+          />
+        )}
+      </AnimatePresence>
       {solid && (
         <motion.div className="iti-progress absolute inset-x-0 bottom-0 h-[2px] origin-left rtl:origin-right" style={{ scaleX: progress }} aria-hidden />
       )}
